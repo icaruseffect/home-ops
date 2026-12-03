@@ -1,0 +1,23 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: calibre-binaries-setup
+  namespace: books
+data:
+  type: |
+    oneshot
+  up: |
+    #!/usr/bin/with-contenv bash
+    exit 0
+  run: |
+    #!/usr/bin/with-contenv bash
+    echo "[calibre-binaries-setup] Starting Calibre binaries setup..."
+    # Check file existence instead of running calibredb --version, which
+    # hangs in headless containers (Qt6 tries to init X11/Wayland/GPU).
+    if [[ -x /app/calibre/bin/calibredb ]]; then
+        echo "[calibre-binaries-setup] Calibre binaries found in image, skipping setup"
+        exit 0
+    fi
+    echo "[calibre-binaries-setup] ERROR: Calibre binaries not found; image may be corrupted"
+    exit 1

@@ -2,8 +2,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  namespace: books
   name: calibre-web-automated
+  namespace: books
+  labels:
+    app: calibre-web-automated
 spec:
   replicas: 1
   strategy:
@@ -18,22 +20,57 @@ spec:
       annotations:
         reloader.stakater.com/auto: "true"
     spec:
+      imagePullSecrets:
+        - name: ssh-key
       containers:
         - name: calibre-web-automated
-          image: crocodilestick/calibre-web-automated:v4.0.8 # {"$imagepolicy": "flux-system:calibre-web-automated"}
+          image: crocodilestick/calibre-web-automated:v4.0.8
           imagePullPolicy: IfNotPresent
           env:
-            - name: PUID
-              value: "1000"
+            - name: LD_LIBRARY_PATH
+              value: /app/calibre/lib
+            - name: QT_QPA_PLATFORM
+              value: offscreen
             - name: PGID
               value: "100"
+            - name: PUID
+              value: "1000"
             - name: TZ
               value: UTC
             - name: TRUSTED_PROXY_COUNT
               value: "1"
           ports:
-            - name: http
-              containerPort: 8083
+            - containerPort: 8083
+              name: http
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 120
+            timeoutSeconds: 30
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 25
+            successThreshold: 1
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /login
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 15
+            successThreshold: 1
+            failureThreshold: 240
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
           volumeMounts:
             - name: config
               mountPath: /config
@@ -41,27 +78,8 @@ spec:
               mountPath: /calibre-library
             - name: book-ingest
               mountPath: /cwa-book-ingest
-          startupProbe:
-            httpGet:
-              path: /login
-              port: http
-            periodSeconds: 10
-            timeoutSeconds: 15
-            failureThreshold: 120 # 20 min startup budget; Calibre install is multi-minute
-          livenessProbe:
-            httpGet:
-              path: /login
-              port: http
-            periodSeconds: 60
-            timeoutSeconds: 15
-            failureThreshold: 6
-          readinessProbe:
-            httpGet:
-              path: /login
-              port: http
-            periodSeconds: 10
-            timeoutSeconds: 10
-            failureThreshold: 6
+            - name: calibre-binaries-setup
+              mountPath: /etc/s6-overlay/s6-rc.d/calibre-binaries-setup
       volumes:
         - name: config
           persistentVolumeClaim:
@@ -72,3 +90,13 @@ spec:
         - name: book-ingest
           persistentVolumeClaim:
             claimName: book-ingest
+        - name: calibre-binaries-setup
+          configMap:
+            name: calibre-binaries-setup
+            defaultMode: 0755
+      restartPolicy: Always
+      dnsPolicy: ClusterFirst
+      terminationGracePeriodSeconds: 30
+      securityContext: {}
+      schedulerName: default-scheduler
+---

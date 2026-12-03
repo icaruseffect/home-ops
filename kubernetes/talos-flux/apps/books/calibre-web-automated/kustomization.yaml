@@ -9,3 +9,4 @@ resources:
   - service.yaml
   - image-automation.yaml
   - httproute.yaml
+  - cm-calibre-binaries-setup.yaml
