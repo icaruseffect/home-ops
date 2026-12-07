@@ -43,6 +43,35 @@ prometheus.relabel "operator_filter" {
     regex  = "envoy_.*_bucket"
     action = "drop"
   }
+
+  // 2026-12-07: greptimedb was the node's top CPU consumer (854m, 2584
+  // logical tables / 3.6B rows). Drop families that no dashboard
+  // (grafana/app/dashboards) or alert rule (vmalert, cnpg/gotk/volsync
+  // PrometheusRules) references: ~1277 families (~50%) gone from ingest.
+  // Kept: cs_*, envoy_http_ext_authz_*, cnpg_*, gotk_*, up, volsync_*,
+  // velero_*, container_{cpu_usage_seconds_total,memory_working_set_bytes,
+  // memory_usage_bytes}, process_*, greptime_*.
+
+  // protect the three dashboarded container_* series from the container drop
+  rule {
+    source_labels = ["__name__"]
+    regex        = "(container_cpu_usage_seconds_total|container_memory_working_set_bytes|container_memory_usage_bytes)"
+    target_label = "__name__"
+    replacement  = "keep_$1"
+    action       = "replace"
+  }
+  rule {
+    source_labels = ["__name__"]
+    regex  = "cilium_.*|hubble_.*|envoy_cluster_.*|envoy_listener_.*|envoy_server_.*|envoy_http_downstream_.*|apiserver_.*|workqueue_.*|etcd_.*|go_.*|kubelet_.*|container_.*"
+    action = "drop"
+  }
+  rule {
+    source_labels = ["__name__"]
+    regex        = "keep_(container_.*)"
+    target_label = "__name__"
+    replacement  = "$1"
+    action       = "replace"
+  }
 }
 
 // ---------- kubelet ----------
