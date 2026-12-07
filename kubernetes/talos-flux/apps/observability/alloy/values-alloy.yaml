@@ -10,7 +10,10 @@ alloy:
 
   resources:
     requests:
-      cpu: 100m
+      # 100m did not fit the 98%-requested node (2026-12-07: new pod Pending
+      # "Insufficient cpu"). No cpu limit exists, so a low request only
+      # affects scheduling, never throttling.
+      cpu: 50m
       memory: 256Mi
     limits:
       # 512Mi sat at 99.96% of memory.max with workingset_refault_file

@@ -5,7 +5,7 @@ prometheus.remote_write "greptime" {
 
     queue_config {
       capacity             = 10000
-      max_samples_per_send = 2000
+      max_samples_per_send = 5000
       max_shards           = 3
     }
   }
@@ -21,7 +21,7 @@ prometheus.operator.servicemonitors "primary" {
   forward_to = [prometheus.relabel.operator_filter.receiver]
 
   scrape {
-    default_scrape_interval = "60s"
+    default_scrape_interval = "120s"
   }
 }
 
@@ -29,7 +29,7 @@ prometheus.operator.podmonitors "primary" {
   forward_to = [prometheus.relabel.operator_filter.receiver]
 
   scrape {
-    default_scrape_interval = "60s"
+    default_scrape_interval = "120s"
   }
 }
 
