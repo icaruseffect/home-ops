@@ -10,6 +10,12 @@ rollOutCiliumPods: true
 
 devices: eth0
 
+cni:
+  exclusive: false
+  # permit pods to start without Cilium CNI during agent restarts; without this,
+  # every pod scheduled during the 17s+ agent socket window lands in
+  # ContainerCreating and stays stuck until the agent rebuilds
+
 # routingMode: tunnel
 # tunnelProtocol: vxlan
 
@@ -115,13 +121,16 @@ operator:
     - --leader-election-renew-deadline=45s
     - --leader-election-retry-period=5s
     - --leader-election-resource-lock-timeout=20s
+  # 300m/192Mi starved the startup reconcile storm: /healthz replies took
+  # >3s (liveness timeout) repeatedly -> SIGKILL exit 137 loop (3586
+  # restarts). Node has headroom (44% cpu / 72% mem at diagnosis time).
   resources:
     requests:
-      cpu: 25m
-      memory: 96Mi
+      cpu: 100m
+      memory: 256Mi
     limits:
-      cpu: 300m
-      memory: 192Mi
+      cpu: 1000m
+      memory: 512Mi
   prometheus:
     serviceMonitor:
       enabled: true
