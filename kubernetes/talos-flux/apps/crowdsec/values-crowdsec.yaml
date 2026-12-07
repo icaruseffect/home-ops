@@ -499,10 +499,12 @@ agent:
   resources:
     requests:
       cpu: 50m
-      memory: 100Mi
+      memory: 256Mi
     limits:
-      memory: 250Mi
-  # Talos: no docker socket. /var/log/containers is CRI-only.
+      cpu: 200m
+      memory: 512Mi
+  # Increased limits to avoid OOM-killed crowdsec agent during bursts
+  # of high-volume request logging (previous limit 250Mi caused exit 137).
   hostVarLog: true
   # Agent-side metrics (cs_buckets, cs_bucket_overflowed_total, cs_parser_*,
   # cs_filesource_hits_total) for the CrowdSec Grafana dashboard. Alloy picks
