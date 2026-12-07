@@ -32,6 +32,15 @@ spec:
     additionalArgs:
       - --leader-lease-duration=60
       - --leader-renew-deadline=45
+    # 990 restarts/17d: BestEffort QoS starved the manager first on this
+    # saturated node; startupProbe budget bump lives in ../flux-sync.yaml.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 512Mi
     crds:
       create: true
     monitoring:

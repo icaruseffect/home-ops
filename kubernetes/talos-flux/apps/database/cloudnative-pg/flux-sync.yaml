@@ -18,6 +18,16 @@ spec:
   interval: 30m
   retryInterval: 1m
   timeout: 3m
+  patches:
+    # 990 restarts/17d: chart 0.23.2's 30s startup budget (6x5s probe) is
+    # impossible on this saturated node; the manager needs minutes.
+    - target:
+        kind: Deployment
+        name: cloudnative-pg
+      patch: |
+        - op: replace
+          path: /spec/template/spec/containers/0/startupProbe/failureThreshold
+          value: 60
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
