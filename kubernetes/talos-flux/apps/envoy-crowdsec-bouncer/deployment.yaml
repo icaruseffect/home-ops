@@ -42,6 +42,9 @@ spec:
             # trust its pod IPs so X-Forwarded-For client extraction works.
             - name: ENVOY_BOUNCER_TRUSTEDPROXIES
               value: 10.244.0.0/16,fd00::/120
+            # Fail-open if CrowdSec is unavailable: reduces latency when LAPI is slow or down.
+            - name: ENVOY_BOUNCER_BOUNCER_FAILONERROR
+              value: "false"
           ports:
             - name: grpc
               containerPort: 8080
