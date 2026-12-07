@@ -28,9 +28,15 @@ service:
 # You flagged this as a prerequisite — set them from the start.
 resources:
   requests:
-    cpu: 200m
+    # 100m: the 1-core limit makes a bigger request pure scheduling debt
+    # (alloy's new pod went Pending "Insufficient cpu" at 98% node requests).
+    cpu: 100m
     memory: 512Mi
   limits:
+    # 854m measured 2026-12-07 made greptimedb the node's top CPU consumer
+    # and starved the apiserver into liveness kills. Cap it: queries and
+    # ingest throttle, the control plane stays alive.
+    cpu: "1"
     memory: 2Gi
 
 # Emit a PodMonitor so the existing Prometheus scrapes Greptime itself
