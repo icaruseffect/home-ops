@@ -304,6 +304,27 @@ spec:
               authorization_policy: "two_factor"
               consent_mode: "implicit"
               token_endpoint_auth_method: "client_secret_basic"
+            - client_id: "CggS9p5zwN8AGZNVZBbK2iy76i9pWjjH"
+              client_name: "Audiobookshelf"
+              client_secret:
+                path: "/secrets/authelia-secrets/identity_providers.oidc.clients.audiobookshelf.client_secret"
+              public: false
+              redirect_uris:
+                - "https://audiobookshelf.${SECRET_DOMAIN}/auth/openid/callback"
+                - "https://audiobookshelf.${SECRET_DOMAIN}/auth/openid/mobile-redirect"
+                - "https://audiobookshelf.${SECRET_DOMAIN}/audiobookshelf/auth/openid/callback"
+                - "https://audiobookshelf.${SECRET_DOMAIN}/audiobookshelf/auth/openid/mobile-redirect"
+                - "audiobookshelf://oauth"
+              scopes: ["openid", "groups", "profile", "email"]
+              grant_types: ["authorization_code"]
+              authorization_policy: "two_factor"
+              consent_mode: "implicit"
+              require_pkce: true
+              pkce_challenge_method: "S256"
+              token_endpoint_auth_method: "client_secret_basic"
+              claims_policy: "with_groups"
+              access_token_signed_response_alg: "none"
+              userinfo_signed_response_alg: "none"
     secret:
       existingSecret: "authelia-secrets"
       additionalSecrets:
