@@ -1,0 +1,19 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nextcloud-apache-mpm
+  namespace: cloud
+data:
+  # Mounted over the image default (MaxRequestWorkers 150 x ~120 MB mod_php
+  # RSS = ~18 Gi, far past the container memory limit -> OOMKill loop).
+  # 25 workers x ~120 MB stays under the 3 Gi limit; MaxConnectionsPerChild
+  # recycles workers before RSS creep accumulates.
+  mpm_prefork.conf: |
+    <IfModule mpm_prefork_module>
+            StartServers            5
+            MinSpareServers         5
+            MaxSpareServers         10
+            MaxRequestWorkers       25
+            MaxConnectionsPerChild  1000
+    </IfModule>

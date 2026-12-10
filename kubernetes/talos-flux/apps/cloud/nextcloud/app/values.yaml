@@ -419,6 +419,9 @@ nextcloud:
     - name: apache-remoteip
       configMap:
         name: nextcloud-apache-conf
+    - name: apache-mpm
+      configMap:
+        name: nextcloud-apache-mpm
   extraVolumeMounts:
     - name: db-override
       mountPath: /var/www/html/config/zz-db.config.php
@@ -431,6 +434,10 @@ nextcloud:
     - name: apache-remoteip
       mountPath: /etc/apache2/conf-enabled/remoteip.conf
       subPath: remoteip.conf
+      readOnly: true
+    - name: apache-mpm
+      mountPath: /etc/apache2/mods-enabled/mpm_prefork.conf
+      subPath: mpm_prefork.conf
       readOnly: true
 
   #  - name: nfs
@@ -582,7 +589,7 @@ resources:
     memory: 512Mi
   limits:
     cpu: 3000m
-    memory: 1Gi
+    memory: 3Gi
 
 ## Liveness and readiness probe values
 ## Ref: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-probes
