@@ -251,3 +251,14 @@ spec:
         mode: Terminate
         certificateRefs:
           - name: gw-status.${SECRET_DOMAIN}-tls
+    - name: https-audiobookshelf.${SECRET_DOMAIN}
+      hostname: audiobookshelf.${SECRET_DOMAIN}
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: gw-audiobookshelf.${SECRET_DOMAIN}-tls

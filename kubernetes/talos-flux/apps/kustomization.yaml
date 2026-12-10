@@ -9,6 +9,7 @@ kind: Kustomization
 # hoarder, openwebui, localai, site, mcp, terminagent, langfuse, ...)
 # are deliberately not adopted here.
 resources:
+  - ./audiobookshelf/flux-sync.yaml
   - ./cert-manager/cert-manager/flux-sync.yaml
   - ./cert-manager/cert-manager-webhook-inwx/flux-sync.yaml
   - ./cert-manager/reflector/flux-sync.yaml

@@ -276,3 +276,16 @@ spec:
     kind: ClusterIssuer
   dnsNames:
     - status.${SECRET_DOMAIN}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gw-audiobookshelf.${SECRET_DOMAIN}-tls
+  namespace: kube-system
+spec:
+  secretName: gw-audiobookshelf.${SECRET_DOMAIN}-tls
+  issuerRef:
+    name: inwx
+    kind: ClusterIssuer
+  dnsNames:
+    - audiobookshelf.${SECRET_DOMAIN}
