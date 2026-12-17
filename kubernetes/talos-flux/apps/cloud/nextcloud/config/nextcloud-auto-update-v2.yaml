@@ -224,7 +224,7 @@ spec:
 #{{- end }}
 ---
 # Image Automation for Nextcloud
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: nextcloud
@@ -234,7 +234,7 @@ spec:
   interval: 1h # Check for new images hourly
   imagePolicyRef:
 ---
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
 metadata:
   name: nextcloud
@@ -245,9 +245,9 @@ spec:
     name: nextcloud
   policy:
     semver:
-      range: ">=30.0.0 <31.0.0" # Allow minor and patch updates within v30
+      range: ">=35.0.0 <36.0.0" # Allow minor and patch updates within v35
 ---
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageUpdateAutomation
 metadata:
   name: nextcloud-image-automation

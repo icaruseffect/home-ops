@@ -13,11 +13,22 @@ data:
   run: |
     #!/usr/bin/with-contenv bash
     echo "[calibre-binaries-setup] Starting Calibre binaries setup..."
-    # Check file existence instead of running calibredb --version, which
-    # hangs in headless containers (Qt6 tries to init X11/Wayland/GPU).
-    if [[ -x /app/calibre/bin/calibredb ]]; then
-        echo "[calibre-binaries-setup] Calibre binaries found in image, skipping setup"
+    # CWA settings expect binaries in /usr/bin (config_binariesdir='/usr/bin',
+    # config_converterpath='/usr/bin/ebook-convert'). Upstream uses
+    # /app/calibre/calibre_postinstall to install launchers there; guard it
+    # (the unguarded path hung for 300s in this container) and fall back to
+    # plain symlinks if it fails.
+    if timeout 120 /app/calibre/calibre_postinstall >/dev/null 2>&1; then
+        echo "[calibre-binaries-setup] calibre_postinstall succeeded"
+    else
+        echo "[calibre-binaries-setup] calibre_postinstall failed/timed out, symlinking instead"
+        for b in calibredb ebook-convert; do
+            [ -e /usr/bin/$b ] || ln -s /app/calibre/bin/$b /usr/bin/$b
+        done
+    fi
+    if [ -e /usr/bin/calibredb ]; then
+        echo "[calibre-binaries-setup] Calibre binaries available in /usr/bin"
         exit 0
     fi
-    echo "[calibre-binaries-setup] ERROR: Calibre binaries not found; image may be corrupted"
+    echo "[calibre-binaries-setup] ERROR: calibredb still missing in /usr/bin"
     exit 1
