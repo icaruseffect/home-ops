@@ -6,6 +6,9 @@ metadata:
   name: kubelet-csr-approver
 spec:
   interval: 30m
+  # 2026-12-18: a 5m wait expired mid-rollout while surge pods fought CPU pressure;
+  # 10m matches cloudnative-pg's tolerance for this saturated node.
+  timeout: 10m
   chart:
     spec:
       chart: kubelet-csr-approver
@@ -20,3 +23,5 @@ spec:
       ^(contabo-de-1|talos\d+)$
 
     bypassDnsResolution: true
+    # Evict-last priority for the node TLS bootstrap path (post-reboot incident lesson).
+    priorityClassName: system-cluster-critical

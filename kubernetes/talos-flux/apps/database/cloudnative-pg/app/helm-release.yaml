@@ -27,6 +27,9 @@ spec:
     remediation:
       retries: 3
   values:
+    # Evict-last priority on this saturated node (DB operator starved repeatedly in
+    # the v1.14.8 reboot window); chart 0.23.2 exposes priorityClassName top-level.
+    priorityClassName: system-cluster-critical
     # Operator restarted ~400 times: leader election is lost whenever the slow
     # API server misses a lease renewal. Defaults are 15s lease / 10s renew.
     additionalArgs:
