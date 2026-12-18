@@ -1,7 +1,7 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  username: "icaruseffect-automation[bot]",
-  gitAuthor: "icaruseffect-automation <133711747+icaruseffect-automation[bot]@users.noreply.github.com>",
+  username: "home-ops-icaruseffect-renovate[bot]",
+  gitAuthor: "home-ops-icaruseffect-renovate <6283956+home-ops-icaruseffect-renovate[bot]@users.noreply.github.com>",
   platform: "github",
   platformCommit: "enabled",
   repositories: ["icaruseffect/home-ops"],

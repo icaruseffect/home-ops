@@ -23,6 +23,9 @@ on:
       - .github/renovate-bot.json5
       - .github/renovate/**.json5
       - .github/workflows/schedule-renovate.yaml
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 env:
   LOG_LEVEL: debug
@@ -33,7 +36,7 @@ jobs:
   renovate:
     name: Renovate
     #runs-on: ubuntu-latest
-    runs-on: arc-runner-set-home-ops
+    runs-on: ubuntu-latest
     steps:
       # # https://github.com/marketplace/actions/github-app-token
       # - name: Harden Runner
@@ -74,5 +77,10 @@ jobs:
                 hostType: "docker",
                 username: "${{ secrets.DOCKER_IO_USER }}",
                 password: "${{ secrets.DOCKER_IO_TOKEN }}",
+              },
+              {
+                matchHost: "harbor.lab.lan",
+                hostType: "docker",
+                allowInternal: true,
               },
             ]
