@@ -14,16 +14,6 @@
   customManagers: [
     {
       customType: "regex",
-      description: "Update HelmRepository URLs",
-      fileMatch: ["^kubernetes/.+\\.ya?ml$"],
-      matchStrings: [
-        "apiVersion: source\\.toolkit\\.fluxcd\\.io\\/v1.*?kind: HelmRepository.*?name: (?<depName>.+?)\\s.*?url: (?<registryUrl>https?:\\/\\/.+)",
-      ],
-      datasourceTemplate: "helm",
-      versioningTemplate: "semver",
-    },
-    {
-      customType: "regex",
       description: "Update Nextcloud image tags (helm-release + jobs)",
       fileMatch: ["^kubernetes/talos-flux/apps/cloud/nextcloud/.+\\.ya?ml$"],
       matchStrings: [
