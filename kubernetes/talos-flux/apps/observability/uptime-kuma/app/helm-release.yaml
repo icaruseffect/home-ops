@@ -50,6 +50,10 @@ spec:
                 enabled: true
               startup:
                 enabled: true
+                spec:
+                  # 5 min budget: first-run DB init exceeds the chart default
+                  # (3 failures x 10s) and was crashlooping the pod pre-bind
+                  failureThreshold: 30
 
     service:
       app:
