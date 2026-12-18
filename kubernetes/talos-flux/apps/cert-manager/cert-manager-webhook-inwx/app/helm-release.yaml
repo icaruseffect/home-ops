@@ -7,9 +7,15 @@ metadata:
   namespace: cert-manager
 spec:
   interval: 30m
-  chartRef:
-    kind: GitRepository
-    name: cert-manager-webhook-inwx-fork
+  chart:
+    spec:
+      chart: ./deploy/cert-manager-webhook-inwx
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: GitRepository
+        name: cert-manager-webhook-inwx-fork
+        namespace: flux-system
+      version: "*"
   install:
     crds: CreateReplace
     remediation:
@@ -21,3 +27,39 @@ spec:
   values:
     replicaCount: 1
     groupName: cert-manager-webhook-inwx.github.com
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: cert-manager-webhook-inwx
+            patch: |
+              apiVersion: v1
+              kind: Deployment
+              metadata:
+                name: cert-manager-webhook-inwx
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: cert-manager-webhook-inwx
+                        livenessProbe:
+                          httpGet:
+                            scheme: HTTPS
+                            path: /healthz
+                            port: https
+                          initialDelaySeconds: 30
+                          periodSeconds: 15
+                          timeoutSeconds: 5
+                          failureThreshold: 10
+                          successThreshold: 1
+                        readinessProbe:
+                          httpGet:
+                            scheme: HTTPS
+                            path: /healthz
+                            port: https
+                          initialDelaySeconds: 30
+                          periodSeconds: 15
+                          timeoutSeconds: 5
+                          failureThreshold: 10
+                          successThreshold: 1
