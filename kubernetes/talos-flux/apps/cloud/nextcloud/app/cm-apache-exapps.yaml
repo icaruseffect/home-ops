@@ -1,0 +1,25 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nextcloud-apache-exapps
+  namespace: cloud
+data:
+  # AppAPI addresses ExApps as {nextcloud_url}/exapps/{appid}/...
+  # (KubernetesActions::resolveExAppUrl). Inside the cluster that URL ends at
+  # this Apache, which has no /exapps/ handler of its own — without this
+  # forward every NC->ExApp call (admin page, unified search providers) dies
+  # as an NC core 404. The external gateway already forwards /exapps/ via
+  # the harp HTTPRoute; this mirrors that forward inside the cluster.
+  # mod_proxy ships enabled-ready in the image but is not a2enmod'ed; the
+  # IfModule guards keep a later "a2enproxy" from double-loading.
+  exapps-proxy.conf: |
+    <IfModule !proxy_module>
+        LoadModule proxy_module /usr/lib/apache2/modules/mod_proxy.so
+    </IfModule>
+    <IfModule !proxy_http_module>
+        LoadModule proxy_http_module /usr/lib/apache2/modules/mod_proxy_http.so
+    </IfModule>
+
+    ProxyPass /exapps/ http://appapi-harp.cloud.svc.cluster.local:8780/exapps/
+    ProxyPassReverse /exapps/ http://appapi-harp.cloud.svc.cluster.local:8780/exapps/

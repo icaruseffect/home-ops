@@ -11,6 +11,7 @@ resources:
   # it flux-owned so drift detection does not delete it again
   - cm-db-override.yaml
   - cm-apache-mpm.yaml
+  - cm-apache-exapps.yaml
   - rbac-database-creator.yaml
 
 configMapGenerator:

@@ -426,6 +426,9 @@ nextcloud:
     - name: apache-mpm
       configMap:
         name: nextcloud-apache-mpm
+    - name: apache-exapps
+      configMap:
+        name: nextcloud-apache-exapps
   extraVolumeMounts:
     - name: db-override
       mountPath: /var/www/html/config/zz-db.config.php
@@ -442,6 +445,10 @@ nextcloud:
     - name: apache-mpm
       mountPath: /etc/apache2/mods-enabled/mpm_prefork.conf
       subPath: mpm_prefork.conf
+      readOnly: true
+    - name: apache-exapps
+      mountPath: /etc/apache2/conf-enabled/exapps-proxy.conf
+      subPath: exapps-proxy.conf
       readOnly: true
 
   #  - name: nfs
