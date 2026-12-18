@@ -1,0 +1,15 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: appapi-harp
+  namespace: cloud
+  labels:
+    app.kubernetes.io/name: appapi-harp
+spec:
+  selector:
+    app.kubernetes.io/name: appapi-harp
+  ports:
+    - name: exapps
+      port: 8780
+      targetPort: exapps

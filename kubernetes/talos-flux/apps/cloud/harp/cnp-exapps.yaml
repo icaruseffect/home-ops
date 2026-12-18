@@ -1,0 +1,19 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: exapps-ingress
+  namespace: nextcloud-exapps
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: nc-app-findling-backend
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: appapi-harp
+            "k8s:io.kubernetes.pod.namespace": cloud
+      toPorts:
+        - ports:
+            - port: "23000"
+              protocol: TCP

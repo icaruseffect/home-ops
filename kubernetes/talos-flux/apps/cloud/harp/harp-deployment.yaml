@@ -1,0 +1,73 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: appapi-harp
+  namespace: cloud
+  labels:
+    app.kubernetes.io/name: appapi-harp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: appapi-harp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: appapi-harp
+    spec:
+      serviceAccountName: appapi-harp
+      containers:
+        - name: harp
+          image: ghcr.io/nextcloud/nextcloud-appapi-harp:release
+          imagePullPolicy: Always
+          ports:
+            - name: exapps
+              containerPort: 8780
+          env:
+            - name: NC_INSTANCE_URL
+              value: http://nextcloud.cloud.svc.cluster.local:8080
+            - name: HP_K8S_ENABLED
+              value: "true"
+            - name: HP_K8S_NAMESPACE
+              value: nextcloud-exapps
+            - name: HP_LOG_LEVEL
+              value: warning
+            - name: HP_SHARED_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: harp-shared-key
+                  key: HP_SHARED_KEY
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          readinessProbe:
+            exec:
+              command:
+                [
+                  "/bin/sh",
+                  "-c",
+                  "curl -sf http://127.0.0.1:8200/heartbeat >/dev/null 2>&1 || wget -q http://127.0.0.1:8200/heartbeat -O /dev/null 2>&1",
+                ]
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                [
+                  "/bin/sh",
+                  "-c",
+                  "curl -sf http://127.0.0.1:8200/heartbeat >/dev/null 2>&1 || wget -q http://127.0.0.1:8200/heartbeat -O /dev/null 2>&1",
+                ]
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
