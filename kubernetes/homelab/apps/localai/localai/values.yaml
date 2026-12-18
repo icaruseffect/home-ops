@@ -6,7 +6,7 @@ deployment:
     # repository: quay.io/go-skynet/local-ai
     repository: docker.io/localai/localai
     # tag: latest-aio-cpu # Use the appropriate tag. E.g. for cpu only: "latest-cpu"
-    tag: latest
+    tag: latest@sha256:a1d7e168f81f4da1ebaf065933c862b0a4377a16cfa5c3e8642c46cafea28a2c
   env:
     threads: 4
     context_size: 512
@@ -27,7 +27,7 @@ deployment:
   modelsPath: "/models"
   prompt_templates:
     # To use cloud provided (eg AWS) image, provide it like: 1234356789.dkr.ecr.us-REGION-X.amazonaws.com/busybox
-    image: busybox
+    image: busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
   pullPolicy: IfNotPresent
   imagePullSecrets: []
     # - name: secret-names

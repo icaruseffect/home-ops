@@ -5,7 +5,7 @@ image:
   registry: ghcr.io
   repository: stalwartlabs/stalwart
   pullPolicy: IfNotPresent
-  tag: ""
+  tag: "@sha256:da0483a0799aee8ceba5233e85c89ca7aff26ad07c4b14aeab4c56a2e37d402a"
 
 # DataStore descriptor (v0.16+ config.json model). Derived from the live v0.15.5
 # server's `store.rocksdb.path: /data` via `migrate_v016.py convert

@@ -39,15 +39,15 @@ image:
   imagePullSecrets: []
   pullPolicy: IfNotPresent
   repository: velero/velero
-  tag: v1.13.2
+  tag: v1.13.2@sha256:e9e7f03e0a631698dca819403882d9f685b6c628b4cb112e83341a95aaf757d4
 initContainers:
-  - image: velero/velero-plugin-for-csi:v0.7.0
+  - image: velero/velero-plugin-for-csi:v0.7.0@sha256:3ba643989cd2128963cfd5914de28acaa061e8216999e44330fd64a647c503ff
     imagePullPolicy: IfNotPresent
     name: velero-plugin-for-csi
     volumeMounts:
       - mountPath: /target
         name: plugins
-  - image: velero/velero-plugin-for-aws:v1.9.0
+  - image: velero/velero-plugin-for-aws:v1.9.0@sha256:198955f28c21fbf8d5e3a343a7660684f12bdd62d6f27c74ed3ca6cf31c87cec
     imagePullPolicy: IfNotPresent
     name: velero-plugin-for-aws
     volumeMounts:

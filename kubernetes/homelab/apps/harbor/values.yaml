@@ -1009,7 +1009,7 @@ redis:
       # goharbor/redis-photon:v2.15.2 was never published to Docker Hub (chart
       # appVersion outran the actual image push) -- pin to the latest tag that
       # does exist until upstream catches up.
-      tag: v2.15.1
+      tag: v2.15.1@sha256:5669d4828805d9ed0bbfc18c101c6ec82d26a13cb9242b48f6348a3e3b2e4cca
     # set the service account to be used, default if left empty
     serviceAccountName: ""
     # mount the service account token
