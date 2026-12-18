@@ -22,6 +22,7 @@ resources:
   - ./kube-system/kubelet-csr-approver/flux-sync.yaml
   - ./kube-system/metrics-server/flux-sync.yaml
   - ./kube-system/snapshot-controller/flux-sync.yaml
+  - ./kube-system/tuppr/flux-sync.yaml
   - ./kube-tools/reloader/flux-sync.yaml
   - ./mail/flux-sync.yaml
   - ./mollysocket/flux-sync.yaml

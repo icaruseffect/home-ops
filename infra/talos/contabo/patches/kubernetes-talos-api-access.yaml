@@ -1,0 +1,12 @@
+---
+# patches/kubernetes-talos-api-access.yaml
+# Serve the Talos API through kube-apiserver (port 6443) so tuppr, running in
+# namespace system-upgrade, can reach it with its os:admin ServiceAccount.
+machine:
+  features:
+    kubernetesTalosAPIAccess:
+      enabled: true
+      allowedRoles:
+        - os:admin
+      allowedKubernetesNamespaces:
+        - system-upgrade

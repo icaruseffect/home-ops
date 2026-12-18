@@ -1,0 +1,13 @@
+---
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: TalosUpgrade
+metadata:
+  name: cluster
+  namespace: system-upgrade
+spec:
+  talos:
+    # Manual version bump — Renovate has no customManager for this field.
+    # Upgrade image is resolved by version-swapping the node's installer
+    # (factory.talos.dev/installer/<schematic>:vX.Y.Z), preserving system
+    # extensions. Do NOT point at ghcr.io/siderolabs/installer.
+    version: v1.14.8

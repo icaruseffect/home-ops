@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tuppr
+  namespace: system-upgrade
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: tuppr
+      # Pinned (not 0.x): this controller reboots nodes, so avoid surprise
+      # minor bumps. Bump deliberately after reviewing release notes.
+      version: 0.1.27
+      sourceRef:
+        kind: HelmRepository
+        name: home-operations-charts
+        namespace: flux-system
+      interval: 30m
+  values:
+    # Replicate the chart-default tolerations PLUS node.kubernetes.io/unschedulable.
+    # Root cause of the single-node wedge: tuppr cordons the node during an
+    # upgrade, but its pod had no toleration for that taint, so when its own
+    # drain evicted the controller pod it could never reschedule onto the
+    # cordoned node -> controller died -> upgrade stuck mid-flight. Helm
+    # replaces list values wholesale, so all three are listed explicitly.
+    tolerations:
+      - key: CriticalAddonsOnly
+        operator: Exists
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+      - key: node.kubernetes.io/unschedulable
+        operator: Exists
+        effect: NoSchedule
