@@ -40,7 +40,7 @@ deployment:
   modelsPath: "/models"
   prompt_templates:
     # To use cloud provided (eg AWS) image, provide it like: 1234356789.dkr.ecr.us-REGION-X.amazonaws.com/busybox
-    image: busybox
+    image: busybox@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
   pullPolicy: IfNotPresent
   imagePullSecrets: []
     # - name: secret-names
