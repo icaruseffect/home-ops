@@ -9,6 +9,11 @@ spec:
   # 2026-12-18: a 5m wait expired mid-rollout while surge pods fought CPU pressure;
   # 10m matches cloudnative-pg's tolerance for this saturated node.
   timeout: 10m
+  # Self-heal transient upgrade failures (mirrors cloudnative-pg): 2026-12-18 a
+  # wait-timeout left the release stuck in failed/Stalled until manual intervention.
+  upgrade:
+    remediation:
+      retries: 3
   chart:
     spec:
       chart: kubelet-csr-approver
