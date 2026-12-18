@@ -1,0 +1,16 @@
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: paperless-ngx
+  namespace: paperless
+spec:
+  imageRepositoryRef:
+    name: paperless-ngx
+  policy:
+    semver:
+      range: ">=3.2.0"
+  filterTags:
+    # only match plain vX.Y.Z tags — excludes -beta, -rc, prerelease tags
+    pattern: '^(?P<version>[0-9]+\.[0-9]+\.[0-9]+)$'
+    extract: "$version"

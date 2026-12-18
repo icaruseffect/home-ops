@@ -1,0 +1,42 @@
+---
+# Home Assistant package for einkaufen-print service
+# NOT included by kustomize, installed via MCP
+
+rest_command:
+  print_einkaufen:
+    url: "http://einkaufen-print.homeautomation.svc.cluster.local:8080/print"
+    method: POST
+    content_type: "application/json"
+    timeout: 25
+    payload: '{"title": "Einkaufen", "items": {{ items | tojson }}}'
+
+automation:
+  - id: einkaufen_drucken
+    alias: "Einkaufen drucken"
+    description: |
+      Automatic print of the current shopping list via einkaufen-print service.
+      Stops with "Keine offenen Einkäufe" if there are no items that need action.
+      Stops with an error if the IPP request fails or returns status != 'ok'.
+    trigger: [] # manual only, no automatic trigger
+    action:
+      - action: todo.get_items
+        target: { entity_id: todo.einkaufen }
+        data: { status: [needs_action] }
+        response_variable: shopping
+      - variables:
+          {
+            items: "{{ shopping['todo.einkaufen']['items'] | map(attribute='summary') | list }}",
+          }
+      - if: [{ condition: template, value_template: "{{ not items }}" }]
+        then: [{ stop: Keine offenen Einkäufe }]
+      - action: rest_command.print_einkaufen
+        data: { items: "{{ items }}" }
+        response_variable: print_result
+      - if:
+          [
+            {
+              condition: template,
+              value_template: "{{ print_result.status | default(0) != 200 or (print_result.content | default({}) | to_json | from_json).status | default('') != 'ok' }}",
+            },
+          ]
+        then: [{ stop: Druckauftrag fehlgeschlagen, error: true }]

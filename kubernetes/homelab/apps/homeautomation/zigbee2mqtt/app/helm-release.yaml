@@ -24,7 +24,7 @@ spec:
   values:
     image:
       repository: ghcr.io/koenkk/zigbee2mqtt
-      tag: 2.6.0
+      tag: 2.14.4
     priorityClassName: homelab-important
     # Guaranteed QoS (request == limit): actual usage is ~120Mi, so 256Mi
     # is real headroom, not padding.

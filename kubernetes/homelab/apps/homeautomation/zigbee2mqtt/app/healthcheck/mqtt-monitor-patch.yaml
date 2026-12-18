@@ -9,8 +9,8 @@ spec:
       serviceAccountName: zigbee2mqtt-monitor
       containers:
         - name: mqtt-monitor
-          image: bitnami/kubectl:1.28
-          command: ["/bin/bash"]
+          image: alpine/k8s:1.36.8
+          command: ["/bin/sh"]
           args:
             - -c
             - |

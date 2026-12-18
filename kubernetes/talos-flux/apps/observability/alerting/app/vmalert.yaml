@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: vmalert
-          image: victoriametrics/vmalert:v1.153.0
+          image: victoriametrics/vmalert:v1.158.0
           args:
             - -rule=/rules/*.yaml
             - -datasource.url=http://greptimedb-standalone.observability.svc.cluster.local:4000/v1/prometheus
@@ -37,6 +37,7 @@ spec:
             - -notifier.url=http://alertmanager.observability.svc.cluster.local:9093
             - -evaluationInterval=1m
             - -httpListenAddr=:8880
+            - -external.label=instance=talos-flux
           ports:
             - name: http
               containerPort: 8880

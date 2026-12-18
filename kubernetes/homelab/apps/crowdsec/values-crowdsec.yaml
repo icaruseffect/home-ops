@@ -18,7 +18,7 @@ container_runtime: containerd
 image:
   repository: crowdsecurity/crowdsec
   # Pinned; bump deliberately (hub collections are fetched at pod start).
-  tag: v1.8.1
+  tag: v1.8.3
 
 secrets:
   externalSecret:
@@ -310,7 +310,7 @@ lapi:
   # with image.tag above - init containers cannot be templated from values.
   extraInitContainers:
     - name: link-staged-data
-      image: crowdsecurity/crowdsec:v1.8.1
+      image: crowdsecurity/crowdsec:v1.8.3
       command:
         - sh
         - -c

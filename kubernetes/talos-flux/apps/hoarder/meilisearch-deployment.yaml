@@ -15,7 +15,14 @@ spec:
     spec:
       containers:
         - name: meilisearch
-          image: getmeili/meilisearch:v1.11.1
+          image: getmeili/meilisearch:v1.60.2
+          resources:
+            limits:
+              cpu: 500m
+              memory: 1Gi
+            requests:
+              cpu: 100m
+              memory: 256Mi
           env:
             - name: MEILI_NO_ANALYTICS
               value: "true"

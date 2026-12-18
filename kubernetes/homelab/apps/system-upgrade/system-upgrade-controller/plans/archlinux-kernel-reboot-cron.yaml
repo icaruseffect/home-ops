@@ -21,7 +21,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: trigger
-              image: bitnami/kubectl:1.36
+              image: alpine/k8s:1.36.8
               command: ["sh", "-c"]
               args:
                 - |

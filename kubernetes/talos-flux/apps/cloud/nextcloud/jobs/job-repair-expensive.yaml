@@ -15,7 +15,7 @@ spec:
       serviceAccountName: nextcloud-serviceaccount
       containers:
         - name: repair-expensive
-          image: nextcloud:35.0.2-apache
+          image: nextcloud:35.0.4-apache
           securityContext:
             runAsUser: 33
             runAsGroup: 33

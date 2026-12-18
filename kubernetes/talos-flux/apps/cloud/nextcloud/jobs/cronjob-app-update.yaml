@@ -1,0 +1,124 @@
+---
+# Weekly app update: php occ app:update --all (Sundays 03:00).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nextcloud-app-update
+  namespace: cloud
+spec:
+  schedule: "0 3 * * 0"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            fsGroup: 33
+          serviceAccountName: nextcloud-serviceaccount
+          containers:
+            - name: app-update
+              image: nextcloud:35.0.4-apache # {"$imagepolicy": "flux-system:nextcloud"}
+              securityContext:
+                runAsUser: 33
+                runAsGroup: 33
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+                seccompProfile:
+                  type: RuntimeDefault
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  set -e
+                  # postgres17 flaps while its node is CPU-starved; wait for it
+                  echo "[INFO] Waiting for postgres17-rw..."
+                  for i in $(seq 1 120); do
+                    if (echo > /dev/tcp/postgres17-rw.database.svc.cluster.local/5432) 2>/dev/null; then
+                      echo "[INFO] Postgres ready after ${i} tries"; break
+                    fi
+                    sleep 5
+                  done
+                  (echo > /dev/tcp/postgres17-rw.database.svc.cluster.local/5432) || { echo "[ERROR] Postgres never became reachable"; exit 1; }
+
+                  cd /var/www/html
+                  php occ maintenance:mode --on
+                  trap 'php occ maintenance:mode --off' EXIT
+                  php occ app:update --all
+                  php occ status
+              env:
+                - name: POSTGRES_HOST
+                  value: postgres17-rw.database.svc.cluster.local:5432
+                - name: POSTGRES_DB
+                  value: nextcloud
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      key: db-username
+                      name: psql-nextcloud
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: db-password
+                      name: psql-nextcloud
+                - name: NEXTCLOUD_ADMIN_USER
+                  valueFrom:
+                    secretKeyRef:
+                      key: nextcloud-username
+                      name: nextcloud
+                - name: NEXTCLOUD_ADMIN_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: nextcloud-password
+                      name: nextcloud
+                - name: NEXTCLOUD_TRUSTED_DOMAINS
+                  value: cloud.${SECRET_DOMAIN} ${SECRET_DOMAIN}
+                - name: NEXTCLOUD_UPDATE
+                  value: "1"
+                - name: NEXTCLOUD_DATA_DIR
+                  value: /var/www/html/data
+                - name: REDIS_HOST
+                  value: dragonfly.database
+                - name: REDIS_HOST_PORT
+                  value: "6379"
+              resources:
+                requests:
+                  memory: 512Mi
+                limits:
+                  memory: 6Gi
+              volumeMounts:
+                - mountPath: /var/www/
+                  name: nextcloud-main
+                  subPath: root
+                - mountPath: /var/www/html
+                  name: nextcloud-main
+                  subPath: html
+                - mountPath: /var/www/html/data
+                  name: nextcloud-data
+                  subPath: data
+                - mountPath: /var/www/html/config
+                  name: nextcloud-main
+                  subPath: config
+                - mountPath: /var/www/html/custom_apps
+                  name: nextcloud-main
+                  subPath: custom_apps
+                - mountPath: /var/www/tmp
+                  name: nextcloud-main
+                  subPath: tmp
+                - mountPath: /var/www/html/themes
+                  name: nextcloud-main
+                  subPath: themes
+          volumes:
+            - name: nextcloud-main
+              persistentVolumeClaim:
+                claimName: nextcloud-nextcloud
+            - name: nextcloud-data
+              persistentVolumeClaim:
+                claimName: nextcloud-nextcloud-data

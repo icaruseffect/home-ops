@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - job-scan-files.yaml
   - job-repair-expensive.yaml
+  - cronjob-app-update.yaml

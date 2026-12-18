@@ -1,0 +1,47 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: einkaufen-print
+  namespace: homeautomation
+  labels:
+    app: einkaufen-print
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: einkaufen-print
+  template:
+    metadata:
+      labels:
+        app: einkaufen-print
+    spec:
+      containers:
+        - name: einkaufen-print
+          image: harbor.lab.lan/library/einkaufen-print:v1.0.1
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PRINTER_URI
+              value: "ipp://drucker.lan/ipp/print"
+            - name: TMPDIR
+              value: "/tmp/ipp"
+          resources:
+            requests:
+              memory: 32Mi
+              cpu: 10m
+            limits:
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
