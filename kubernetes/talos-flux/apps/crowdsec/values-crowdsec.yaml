@@ -5,7 +5,8 @@ container_runtime: containerd
 image:
   repository: crowdsecurity/crowdsec
   # Pinned; bump deliberately (hub collections are fetched at pod start).
-  tag: v1.8.1
+  # v1.8.3: bot detection (AppSec challenge mode) requires >= 1.8.2.
+  tag: v1.8.3
 
 secrets:
   externalSecret:
@@ -516,5 +517,46 @@ agent:
       additionalLabels:
         release: prometheus-stack
 
+# AppSec WAF + bot detection (challenge mode). CrowdSec 1.8 feature, ALPHA:
+# signals/weights/config may change between releases. Soft rollout:
+# - permissive bundle (rejects only near-certain automation, score >= 100);
+#   switch COLLECTIONS to crowdsecurity/appsec-bot-challenge (balanced >= 75)
+#   once fingerprints look sane in the metrics funnel.
+# - bouncer side runs with WAF failOpen=true (see envoy-crowdsec-bouncer
+#   deployment.yaml, MAIN instance only): AppSec errors allow instead of
+#   failing closed. The enforcement-only twin stays WAF-less so machine
+#   paths are never challenged.
+# Install exactly ONE bot-challenge bundle; wildcards stack and the strictest
+# threshold silently wins. master_secret lives in secret-crowdsec-appsec.sops.yaml
+# (generated, sops-encrypted) and is expanded into the overlay config below.
+# Verify at apply: appsec pod logs list the loaded appsec_configs, the wasm
+# runtime initializes on Talos, and $$ENV expansion works in appsec-config files.
 appsec:
-  enabled: false
+  enabled: true
+  acquisitions:
+    - source: appsec
+      listen_addr: "0.0.0.0:7422"
+      path: /
+      # wildcard loads appsec-default + every installed appsec-bot-* config
+      # (only the permissive bundle is installed, so this is unambiguous)
+      appsec_config: "crowdsecurity/appsec-*"
+      labels:
+        type: appsec
+  env:
+    - name: COLLECTIONS
+      value: "crowdsecurity/appsec-bot-challenge-permissive"
+    - name: APPSEC_CONFIGS
+      value: "crowdsecurity/appsec-default"
+    - name: APPSEC_MASTER_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: crowdsec-appsec
+          key: master-secret
+  configs:
+    # Overlay merged field-by-field with the hub bundle configs; only sets
+    # what we care about. master_secret must be identical on every AppSec
+    # instance (single replica here) or cookies are rejected cross-instance.
+    bot-challenge-overlay.yaml: |
+      name: icaruseffect/appsec-bot-challenge-overlay
+      challenge:
+        master_secret: "$${APPSEC_MASTER_SECRET}"

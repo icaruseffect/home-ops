@@ -26,8 +26,11 @@ spec:
         - name: bouncer
           # v0.8.5: keeps the v0.8.4 bugfixes (cache cleanup lock contention,
           # per-IP rate-limiter memory growth, HTTP server timeouts) relevant
-          # on this single node. Renovate watches this image via the
-          # customManager in .github/renovate.json5.
+          # on this single node, plus WAF/AppSec challenge relay. This is the
+          # MAIN instance (browser paths); the enforcement-only twin in
+          # deployment-banonly.yaml stays WAF-less so machine paths are never
+          # challenged. Renovate watches this image via the customManager in
+          # .github/renovate.json5.
           image: ghcr.io/kdwils/envoy-proxy-bouncer:v0.8.5
           env:
             # viper: prefix ENVOY_BOUNCER, key path bouncer.lapiUrl →
@@ -49,6 +52,28 @@ spec:
             # Fail-open if CrowdSec is unavailable: reduces latency when LAPI is slow or down.
             - name: ENVOY_BOUNCER_BOUNCER_FAILONERROR
               value: "false"
+            # AppSec WAF inspection + bot-detection challenge relay (CrowdSec
+            # 1.8 challenge mode; see values-crowdsec.yaml appsec block).
+            # MAIN instance only — the enforcement-only twin stays WAF-less.
+            # failOpen=true for the soft rollout: AppSec/WAF errors allow the
+            # request instead of failing closed; IP-based LAPI bans still
+            # enforced. appSecURL = the chart's appsec Service
+            # ({{ release }}-appsec-service, port 7422). The API key reuses the
+            # bouncer key (AppSec validates it against LAPI) — verify at apply;
+            # if AppSec needs its own key, register it and add to the secret.
+            - name: ENVOY_BOUNCER_WAF_ENABLED
+              value: "true"
+            - name: ENVOY_BOUNCER_WAF_APPSECURL
+              value: http://crowdsec-appsec-service.crowdsec.svc.cluster.local:7422
+            - name: ENVOY_BOUNCER_WAF_APIKEY
+              valueFrom:
+                secretKeyRef:
+                  name: crowdsec-bouncer-api
+                  key: api-key
+            - name: ENVOY_BOUNCER_WAF_FAILOPEN
+              value: "true"
+            - name: ENVOY_BOUNCER_WAF_HTTPTIMEOUT
+              value: 5s
           ports:
             - name: grpc
               containerPort: 8080
