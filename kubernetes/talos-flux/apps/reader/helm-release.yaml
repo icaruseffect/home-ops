@@ -39,7 +39,7 @@ spec:
       - name: TRUSTED_REVERSE_PROXY_NETWORKS
         value: "10.244.0.0/24,fd00::/8"
     # Ingress migrated to the hand-written HTTPRoute in httproute.yaml (same
-    # directory), which carries the CrowdSec ExternalAuth filters (captcha
+    # directory), which carries the CrowdSec ExternalAuth filters (main
     # instance on /, ban-only on /v1/ + /fever/). Disabling the chart ingress
     # removes the duplicate filter-less path; the gateway listener certificate
     # (inwx DNS-01) replaces the ingress' letsencrypt-production HTTP-01 cert.

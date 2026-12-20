@@ -17,7 +17,7 @@ spec:
   rules:
     # Miniflux machine APIs used by RSS client apps (token auth, non-interactive):
     # /v1/ REST API and /fever/ (Fever compatibility endpoint). Ban-only
-    # instance; the server-rendered web UI on / keeps the captcha instance.
+    # instance; the server-rendered web UI on / keeps the main instance.
     - matches:
         - path:
             type: PathPrefix

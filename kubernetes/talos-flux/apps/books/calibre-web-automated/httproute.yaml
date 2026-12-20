@@ -16,7 +16,7 @@ spec:
     - books.${SECRET_DOMAIN}
   rules:
     # OPDS catalog consumed by e-reader apps (non-interactive) -> ban-only
-    # instance. The calibre-web UI on / keeps the captcha instance.
+    # instance. The calibre-web UI on / keeps the main instance.
     - matches:
         - path:
             type: PathPrefix

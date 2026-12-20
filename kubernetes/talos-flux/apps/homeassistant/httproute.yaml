@@ -22,9 +22,9 @@ spec:
   rules:
     # Non-interactive clients: companion app + automations use /api/webhook/*,
     # /api/websocket and the REST API, and /auth/token is the OAuth code
-    # exchange. Ban-only instance so these are never captcha-redirected
-    # (bans still enforced). The browser frontend on / keeps the captcha
-    # instance; its /api/websocket calls bypass captcha but the page load
+    # exchange. Ban-only instance so these are never issued a browser challenge
+    # (bans still enforced). The browser frontend on / keeps the main
+    # instance; its /api/websocket calls bypass the challenge layer but the page load
     # itself stays gated. URLRewrite is required on every rule (HA vets the
     # Host header).
     - matches:

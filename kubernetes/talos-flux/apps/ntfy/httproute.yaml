@@ -22,7 +22,7 @@ spec:
       # API-first service: publish (POST /topic), subscribe (/json, /ws) and
       # the mobile app all share paths with the web UI, so no clean path split
       # exists. Whole host goes to the ban-only instance: bans enforced,
-      # captcha decisions pass through (verified in bouncer source), scripts
+      # only bans are enforced here; other decision types pass through (verified in bouncer source), scripts
       # and the ntfy app keep working. In-cluster publishers
       # (ntfy.ntfy.svc.cluster.local) never touch this route anyway.
       filters:

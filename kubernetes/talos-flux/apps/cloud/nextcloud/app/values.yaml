@@ -78,9 +78,9 @@ httpRoute:
     # Non-user interactions (CalDAV/CardDAV/WebDAV filesync, desktop/mobile
     # OCS API, client connectivity checks) must never be CAPTCHA-challenged:
     # sync clients cannot solve a browser challenge. These paths enforce bans
-    # via the ban-only bouncer instance (captcha decisions pass through there,
+    # via the ban-only bouncer instance (other decision types pass through there,
     # verified in bouncer source), while browser paths below keep the
-    # captcha-enabled bouncer. The chart adds the default nextcloud backendRef
+    # main bouncer instance. The chart adds the default nextcloud backendRef
     # to every non-redirect rule, so only matches+filters are needed here.
     # Requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud (to list
     # includes envoy-crowdsec-bouncer-banonly).
@@ -134,8 +134,8 @@ httpRoute:
                 value: cloud.${SECRET_DOMAIN}
         # CrowdSec ban enforcement via envoy ext_authz (kdwils bouncer in
         # ns crowdsec; requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud).
-        # Browser paths: bans return 403, captcha decisions redirect to the
-        # challenge page at captcha.${SECRET_DOMAIN}.
+        # Browser paths: bans return 403 via the main instance (wired for
+        # AppSec challenge relay in the separate AppSec PR).
         - type: ExternalAuth
           externalAuth:
             protocol: GRPC

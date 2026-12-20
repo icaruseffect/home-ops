@@ -25,9 +25,9 @@ spec:
     # Hoarder, Miniflux, Home Assistant, Audiobookshelf, ...). Apps use the
     # PUBLIC https://auth.${SECRET_DOMAIN} URL (e.g. grafana token_url,
     # openwebui providerUrl), so these calls hairpin through this gateway and
-    # must never be captcha-redirected (a 302 breaks token exchange outright).
-    # Ban-only instance: bans still enforced, captcha decisions pass through.
-    # /api/oidc/authorization stays on the captcha instance below (browser
+    # must never be issued a browser challenge (a 302 redirect breaks token exchange outright).
+    # Ban-only instance: bans still enforced; other decision types pass through.
+    # /api/oidc/authorization stays on the main instance below (browser
     # login/consent), as does the Authelia portal UI.
     - matches:
         - path:
