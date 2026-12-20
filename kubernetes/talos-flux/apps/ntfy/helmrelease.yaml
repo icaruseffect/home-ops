@@ -28,9 +28,13 @@ spec:
       cache.file: /data/auth.db
       behindProxy: true
       enableReservations: true
+    # Ingress migrated to the hand-written HTTPRoute in httproute.yaml (same
+    # directory), which points at the ban-only bouncer instance (API-first
+    # host). Disabling the chart ingress removes the duplicate filter-less
+    # path; the gateway listener certificate replaces the ingress TLS secret.
     ingress:
       # main:
-      enabled: true
+      enabled: false
       className: cilium
       annotations:
         cert-manager.io/cluster-issuer: inwx

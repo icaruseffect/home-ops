@@ -195,8 +195,12 @@ managedCertificate:
   domains:
     - chat.example.com # update to your real domain
 
+# Ingress migrated to HTTPRoute via the chart's route block below (which now
+# carries the CrowdSec ExternalAuth filters). Disabling ingress removes the
+# duplicate filter-less path and the letsencrypt-production HTTP-01 cert
+# dependency (the gateway listener uses the inwx DNS-01 certificate).
 ingress:
-  enabled: true
+  enabled: false
   class: "cilium"
   # -- Use appropriate annotations for your Ingress controller, e.g., for NGINX:
   annotations:
@@ -231,6 +235,41 @@ route:
     - name: cilium-gateway
       namespace: kube-system
       sectionName: http
+  # CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec;
+  # requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud with from
+  # namespace open-webui). Browser UI on / uses the captcha instance;
+  # the OpenAI-compatible /api/ (tools, pipelines) uses the ban-only
+  # instance so machine clients are never captcha-redirected.
+  filters:
+    - type: ExternalAuth
+      externalAuth:
+        protocol: GRPC
+        grpc: {}
+        backendRef:
+          group: ""
+          kind: Service
+          name: envoy-crowdsec-bouncer
+          namespace: crowdsec
+          port: 8080
+  additionalRules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+      backendRefs:
+        - name: open-webui
+          port: 80
 
 persistence:
   enabled: true

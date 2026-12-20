@@ -78,6 +78,17 @@ spec:
     route:
       main:
         enabled: true
+        # Homepage auto-discovery annotations moved here from the disabled
+        # ingress below (verify homepage still discovers grafana after apply;
+        # if this chart version does not render route annotations, re-add them
+        # another way).
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/description: Metrics, log, traces, and profiles!
+          gethomepage.dev/group: Observability
+          gethomepage.dev/icon: grafana
+          gethomepage.dev/name: Grafana Dashboard
+          gethomepage.dev/weight: "10"
         hostnames: ["grafana.${SECRET_DOMAIN}"]
         parentRefs:
           - name: cilium-gateway
@@ -99,8 +110,11 @@ spec:
                 name: envoy-crowdsec-bouncer
                 namespace: crowdsec
                 port: 8080
+    # Duplicate filter-less path removed: the HTTPRoute above (route.main) is
+    # the owner and carries the CrowdSec ExternalAuth filter. Homepage
+    # annotations moved to route.main.annotations.
     ingress:
-      enabled: true
+      enabled: false
       ingressClassName: cilium
       annotations:
         cert-manager.io/cluster-issuer: inwx
