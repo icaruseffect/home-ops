@@ -75,6 +75,41 @@ httpRoute:
               type: ReplaceFullPath
               replaceFullPath: /remote.php/dav/
             statusCode: 301
+    # Non-user interactions (CalDAV/CardDAV/WebDAV filesync, desktop/mobile
+    # OCS API, client connectivity checks) must never be CAPTCHA-challenged:
+    # sync clients cannot solve a browser challenge. These paths enforce bans
+    # via the ban-only bouncer instance (captcha decisions pass through there,
+    # verified in bouncer source), while browser paths below keep the
+    # captcha-enabled bouncer. The chart adds the default nextcloud backendRef
+    # to every non-redirect rule, so only matches+filters are needed here.
+    # Requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud (to list
+    # includes envoy-crowdsec-bouncer-banonly).
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /remote.php/dav
+        - path:
+            type: PathPrefix
+            value: /ocs/v2.php
+        - path:
+            type: Exact
+            value: /status.php
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Host
+                value: cloud.${SECRET_DOMAIN}
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
     - matches:
         - path:
             type: PathPrefix
@@ -86,7 +121,9 @@ httpRoute:
               - name: X-Forwarded-Host
                 value: cloud.${SECRET_DOMAIN}
         # CrowdSec ban enforcement via envoy ext_authz (kdwils bouncer in
-        # ns crowdsec; requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud)
+        # ns crowdsec; requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud).
+        # Browser paths: bans return 403, captcha decisions redirect to the
+        # challenge page at captcha.${SECRET_DOMAIN}.
         - type: ExternalAuth
           externalAuth:
             protocol: GRPC

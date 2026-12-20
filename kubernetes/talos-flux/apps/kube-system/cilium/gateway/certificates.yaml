@@ -289,3 +289,16 @@ spec:
     kind: ClusterIssuer
   dnsNames:
     - audiobookshelf.${SECRET_DOMAIN}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gw-captcha.${SECRET_DOMAIN}-tls
+  namespace: kube-system
+spec:
+  secretName: gw-captcha.${SECRET_DOMAIN}-tls
+  issuerRef:
+    name: inwx
+    kind: ClusterIssuer
+  dnsNames:
+    - captcha.${SECRET_DOMAIN}

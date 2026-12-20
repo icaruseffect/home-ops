@@ -1,0 +1,99 @@
+---
+# Ban-only twin of envoy-crowdsec-bouncer (same image, same LAPI key, CAPTCHA
+# disabled). HTTPRoutes for non-user interactions (Nextcloud CalDAV/CardDAV/
+# filesync, OCS API, status.php) point their ExternalAuth filter at this
+# Service instead of the captcha-enabled bouncer, so sync clients are never
+# redirected to a CAPTCHA page they cannot solve.
+#
+# Verified in kdwils/envoy-proxy-crowdsec-bouncer source (bouncer/bouncer.go):
+# - decision type "ban"    -> 403 on both instances
+# - decision type "captcha"-> redirect on the captcha instance, but
+#   checkCaptcha() returns "allow" when captcha is disabled, so captcha
+#   decisions pass through here untouched.
+# Keep CAPTCHA_ENABLED explicitly false: the default is false, but an explicit
+# value documents the intent and guards against chart/env changes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: envoy-crowdsec-bouncer-banonly
+  namespace: crowdsec
+  labels:
+    app.kubernetes.io/name: envoy-crowdsec-bouncer-banonly
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy-crowdsec-bouncer-banonly
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: envoy-crowdsec-bouncer-banonly
+    spec:
+      serviceAccountName: envoy-crowdsec-bouncer
+      containers:
+        - name: bouncer
+          # Same image as the captcha instance; renovate updates both via the
+          # customManager in .github/renovate.json5.
+          image: ghcr.io/kdwils/envoy-proxy-bouncer:v0.8.5
+          env:
+            - name: ENVOY_BOUNCER_BOUNCER_LAPIURL
+              value: http://crowdsec-service.crowdsec.svc.cluster.local:8080
+            - name: ENVOY_BOUNCER_BOUNCER_APIKEY
+              valueFrom:
+                secretKeyRef:
+                  name: crowdsec-bouncer-api
+                  key: api-key
+            - name: ENVOY_BOUNCER_BOUNCER_TICKERINTERVAL
+              value: 60s
+            - name: ENVOY_BOUNCER_TRUSTEDPROXIES
+              value: 10.244.0.0/16,fd00::/120
+            - name: ENVOY_BOUNCER_BOUNCER_FAILONERROR
+              value: "false"
+            - name: ENVOY_BOUNCER_CAPTCHA_ENABLED
+              value: "false"
+          ports:
+            - name: grpc
+              containerPort: 8080
+          readinessProbe:
+            grpc:
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            grpc:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: envoy-crowdsec-bouncer-banonly
+  namespace: crowdsec
+  labels:
+    app.kubernetes.io/name: envoy-crowdsec-bouncer-banonly
+spec:
+  selector:
+    app.kubernetes.io/name: envoy-crowdsec-bouncer-banonly
+  ports:
+    - name: grpc
+      port: 8080
+      targetPort: grpc
+---
+# minAvailable 1: same fail-closed gateway behavior as the main bouncer.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: envoy-crowdsec-bouncer-banonly
+  namespace: crowdsec
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy-crowdsec-bouncer-banonly
