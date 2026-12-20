@@ -19,8 +19,9 @@ spec:
         - path:
             type: PathPrefix
             value: /hook/
-      # CrowdSec ban enforcement via envoy ext_authz (bouncer in ns crowdsec;
-      # requires a ReferenceGrant entry for this namespace)
+      # Machine-to-machine only (GitHub -> Flux webhook receiver, HMAC-verified
+      # by the receiver itself): ban-only bouncer instance so a captcha
+      # decision can never redirect a webhook delivery. Bans still enforced.
       filters:
         - type: ExternalAuth
           externalAuth:
@@ -29,7 +30,7 @@ spec:
             backendRef:
               group: ""
               kind: Service
-              name: envoy-crowdsec-bouncer
+              name: envoy-crowdsec-bouncer-banonly
               namespace: crowdsec
               port: 8080
       backendRefs:

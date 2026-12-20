@@ -15,6 +15,28 @@ spec:
   hostnames:
     - hoarder.${SECRET_DOMAIN}
   rules:
+    # Karakeep mobile app + browser extension talk to /api/ with API keys
+    # (non-interactive): ban-only instance so they are never captcha-challenged.
+    # The web UI on / keeps the captcha instance (its /api calls from the
+    # browser bypass captcha, but the page load itself stays gated).
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+      backendRefs:
+        - name: hoarder-web
+          port: 3000
     - matches:
         - path:
             type: PathPrefix

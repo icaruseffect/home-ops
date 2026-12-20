@@ -20,6 +20,48 @@ spec:
   hostnames:
     - auth.${SECRET_DOMAIN}
   rules:
+    # OIDC machine endpoints, called server-to-server by the 14 relying
+    # parties configured in the authelia helmrelease (Nextcloud, Grafana,
+    # Hoarder, Miniflux, Home Assistant, Audiobookshelf, ...). Apps use the
+    # PUBLIC https://auth.${SECRET_DOMAIN} URL (e.g. grafana token_url,
+    # openwebui providerUrl), so these calls hairpin through this gateway and
+    # must never be captcha-redirected (a 302 breaks token exchange outright).
+    # Ban-only instance: bans still enforced, captcha decisions pass through.
+    # /api/oidc/authorization stays on the captcha instance below (browser
+    # login/consent), as does the Authelia portal UI.
+    - matches:
+        - path:
+            type: Exact
+            value: /api/oidc/token
+        - path:
+            type: Exact
+            value: /api/oidc/userinfo
+        - path:
+            type: Exact
+            value: /api/oidc/jwks
+        - path:
+            type: Exact
+            value: /api/oidc/introspection
+        - path:
+            type: Exact
+            value: /api/oidc/revocation
+        - path:
+            type: Exact
+            value: /.well-known/openid-configuration
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+      backendRefs:
+        - name: authelia
+          port: 80
     - matches:
         - path:
             type: PathPrefix

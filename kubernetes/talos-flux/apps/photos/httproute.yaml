@@ -15,6 +15,29 @@ spec:
   hostnames:
     - photos.${SECRET_DOMAIN}
   rules:
+    # Noodle Gallery is Immich-compatible: the mobile app (auto-backup) talks
+    # to /api/ with API keys (non-interactive) -> ban-only instance.
+    # NOTE: the browser rule below deliberately keeps HTTP ext_authz on :8081
+    # (gRPC timeout issue, see comment below); the ban-only rule uses gRPC
+    # :8080 on the ban-only Service, which is fine per-rule.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+      backendRefs:
+        - name: noodle-gallery-server
+          port: 2283
     - matches:
         - path:
             type: PathPrefix

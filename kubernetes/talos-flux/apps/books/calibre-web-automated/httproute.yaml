@@ -15,6 +15,26 @@ spec:
   hostnames:
     - books.${SECRET_DOMAIN}
   rules:
+    # OPDS catalog consumed by e-reader apps (non-interactive) -> ban-only
+    # instance. The calibre-web UI on / keeps the captcha instance.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /opds/
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+      backendRefs:
+        - name: calibre-web-automated
+          port: 8083
     - matches:
         - path:
             type: PathPrefix
