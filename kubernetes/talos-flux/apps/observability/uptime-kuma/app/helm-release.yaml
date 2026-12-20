@@ -64,25 +64,67 @@ spec:
             port: 3001
             protocol: TCP
 
+    # Ingress migrated to HTTPRoute via the route block below. NOTE: the old
+    # ingress used className traefik with external-dns/opnsense + hajimari
+    # annotations — verify nothing external depended on that ingress before
+    # applying (the HTTPRoute attaches to cilium-gateway instead; the gateway
+    # listener certificate is inwx DNS-01, replacing the HTTP-01 cert).
     ingress:
       app:
+        enabled: false
         className: traefik
+    route:
+      app:
+        enabled: true
+        kind: HTTPRoute
+        hostnames:
+          - status.${SECRET_DOMAIN}
+        parentRefs:
+          - name: cilium-gateway
+            namespace: kube-system
+            sectionName: https-status.${SECRET_DOMAIN}
+          - name: cilium-gateway
+            namespace: kube-system
+            sectionName: http
         annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-production
-          external-dns/opnsense: "true"
           hajimari.io/enable: "true"
           hajimari.io/icon: web-check
-        hosts:
-          - host: &host status.${SECRET_DOMAIN}
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
-            secretName: status-tls
+        # CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec;
+        # observability namespace is already in the ReferenceGrant from-list).
+        # Push monitors (/api/push/<token>) are machine-to-machine -> ban-only
+        # instance; the status UI on / uses the captcha instance. app-template
+        # autoDetectService fills backendRefs; verify the rendered route.
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /api/push/
+            filters:
+              - type: ExternalAuth
+                externalAuth:
+                  protocol: GRPC
+                  grpc: {}
+                  backendRef:
+                    group: ""
+                    kind: Service
+                    name: envoy-crowdsec-bouncer-banonly
+                    namespace: crowdsec
+                    port: 8080
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            filters:
+              - type: ExternalAuth
+                externalAuth:
+                  protocol: GRPC
+                  grpc: {}
+                  backendRef:
+                    group: ""
+                    kind: Service
+                    name: envoy-crowdsec-bouncer
+                    namespace: crowdsec
+                    port: 8080
 
     persistence:
       config:

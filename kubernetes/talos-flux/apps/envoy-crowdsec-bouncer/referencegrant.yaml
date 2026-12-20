@@ -37,6 +37,15 @@ spec:
       namespace: observability
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
+      namespace: open-webui
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: push
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: terminagent
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
       namespace: photos
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
