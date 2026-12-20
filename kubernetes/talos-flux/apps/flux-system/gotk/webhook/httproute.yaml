@@ -20,8 +20,8 @@ spec:
             type: PathPrefix
             value: /hook/
       # Machine-to-machine only (GitHub -> Flux webhook receiver, HMAC-verified
-      # by the receiver itself): ban-only bouncer instance so a captcha
-      # decision can never redirect a webhook delivery. Bans still enforced.
+      # by the receiver itself): ban-only bouncer instance so a browser
+      # challenge can never intercept a webhook delivery. Bans still enforced.
       filters:
         - type: ExternalAuth
           externalAuth:

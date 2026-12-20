@@ -262,16 +262,3 @@ spec:
         mode: Terminate
         certificateRefs:
           - name: gw-audiobookshelf.${SECRET_DOMAIN}-tls
-    # CAPTCHA challenge page for the CrowdSec envoy bouncer (served by the
-    # bouncer's HTTP port 8081 via apps/envoy-crowdsec-bouncer/httproute-captcha.yaml).
-    - name: https-captcha.${SECRET_DOMAIN}
-      hostname: captcha.${SECRET_DOMAIN}
-      protocol: HTTPS
-      port: 443
-      allowedRoutes:
-        namespaces:
-          from: All
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - name: gw-captcha.${SECRET_DOMAIN}-tls

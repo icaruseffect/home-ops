@@ -17,10 +17,10 @@ spec:
   rules:
     # Non-interactive mail-client endpoints (JMAP, CalDAV/CardDAV, autodiscover,
     # Stalwart admin/auth API) go to the ban-only bouncer instance: bans are
-    # enforced, captcha decisions pass through (verified in bouncer source),
+    # enforced, only bans are enforced here; other decision types pass through (verified in bouncer source),
     # so Thunderbird/mobile/JMAP clients are never redirected to a challenge
-    # page. The webmail UI on / keeps the captcha-enabled instance (its
-    # /jmap + /api calls from the browser bypass captcha, but the page load
+    # page. The webmail UI on / keeps the main bouncer instance (its
+    # /jmap + /api calls from the browser bypass the challenge layer, but the page load
     # itself stays gated).
     - matches:
         - path:

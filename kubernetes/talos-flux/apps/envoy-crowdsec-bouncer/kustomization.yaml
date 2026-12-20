@@ -4,6 +4,4 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - deployment-banonly.yaml
-  - httproute-captcha.yaml
-  - secret-crowdsec-captcha.sops.yaml
   - referencegrant.yaml

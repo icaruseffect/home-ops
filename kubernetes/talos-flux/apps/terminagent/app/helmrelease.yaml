@@ -129,7 +129,7 @@ spec:
             sectionName: http
         # CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec;
         # requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud with from
-        # namespace terminagent). Interactive booking UI -> captcha instance.
+        # namespace terminagent). Interactive booking UI -> main instance.
         # app-template autoDetectService fills the backendRefs with the
         # primary service; verify the rendered route after apply.
         rules:

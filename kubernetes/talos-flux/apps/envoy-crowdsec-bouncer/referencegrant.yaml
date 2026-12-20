@@ -54,8 +54,8 @@ spec:
     - group: ""
       kind: Service
       name: envoy-crowdsec-bouncer
-    # Ban-only twin for non-user routes (Nextcloud DAV/filesync etc.):
-    # enforces bans but lets captcha decisions pass through.
+    # Enforcement-only twin for non-user routes (Nextcloud DAV/filesync
+    # etc.): bans only, machine clients are never issued a browser challenge.
     - group: ""
       kind: Service
       name: envoy-crowdsec-bouncer-banonly

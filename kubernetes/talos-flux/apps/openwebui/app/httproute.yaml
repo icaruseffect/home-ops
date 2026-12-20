@@ -8,9 +8,9 @@
 #
 # CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec; requires
 # ReferenceGrant crowdsec/bouncer-grpc-from-cloud with from namespace
-# open-webui): browser UI on / uses the captcha instance, the
+# open-webui): browser UI on / uses the main instance, the
 # OpenAI-compatible /api/ uses the ban-only instance so tools/pipelines are
-# never captcha-redirected (bans still enforced there).
+# never issued a browser challenge (bans still enforced there).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

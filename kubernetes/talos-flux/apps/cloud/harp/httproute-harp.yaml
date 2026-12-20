@@ -28,7 +28,7 @@ spec:
         # This route is a MORE SPECIFIC path match than the nextcloud "/"
         # rule, so without a filter here /exapps/ would bypass the bouncer
         # entirely. AppAPI/ExApps are called server-to-server by nextcloud ->
-        # ban-only instance (bans enforced, captcha decisions pass through).
+        # ban-only instance (bans enforced; other decision types pass through).
         - type: ExternalAuth
           externalAuth:
             protocol: GRPC

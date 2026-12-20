@@ -91,7 +91,7 @@ spec:
         # CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec;
         # observability namespace is already in the ReferenceGrant from-list).
         # Push monitors (/api/push/<token>) are machine-to-machine -> ban-only
-        # instance; the status UI on / uses the captcha instance. app-template
+        # instance; the status UI on / uses the main instance. app-template
         # autoDetectService fills backendRefs; verify the rendered route.
         rules:
           - matches:

@@ -23,10 +23,10 @@ spec:
         - path:
             type: PathPrefix
             value: /
-      # Ban-only instance on purpose: a captcha'd IP must still receive the
+      # Ban-only instance on purpose: a not-banned IP must still receive the
       # 308 so custom/gateway-unknown-host-scan keeps counting and repeat
       # scanners escalate to a ban via default_ip_remediation_already_blocked.
-      # (On the captcha instance they would get a 302 instead, no 308 is
+      # (On the main instance they would get a 302 instead, no 308 is
       # logged, and the scenario would go silent.) Banned IPs get 403.
       filters:
         - type: ExternalAuth

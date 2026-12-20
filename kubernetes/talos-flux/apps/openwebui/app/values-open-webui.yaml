@@ -237,9 +237,9 @@ route:
       sectionName: http
   # CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec;
   # requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud with from
-  # namespace open-webui). Browser UI on / uses the captcha instance;
+  # namespace open-webui). Browser UI on / uses the main instance;
   # the OpenAI-compatible /api/ (tools, pipelines) uses the ban-only
-  # instance so machine clients are never captcha-redirected.
+  # instance so machine clients are never issued a browser challenge.
   filters:
     - type: ExternalAuth
       externalAuth:

@@ -17,7 +17,7 @@ spec:
   rules:
     # Audiobookshelf mobile app + podcast RSS feeds use /api/ with tokens
     # (non-interactive) -> ban-only instance. The web UI on / keeps the
-    # captcha instance (its /api calls from the browser bypass captcha, but
+    # main instance (its /api calls from the browser bypass the challenge layer, but
     # the page load itself stays gated).
     - matches:
         - path:
