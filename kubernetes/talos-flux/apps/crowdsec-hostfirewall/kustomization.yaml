@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: crowdsec
+# Not wired into apps/kustomization.yaml (apps-sync aggregator), consistent
+# with the other crowdsec apps on talos-flux which are applied manually with
+# envsubst for ${SECRET_PUBLIC_IP4}/${SECRET_PUBLIC_IP6}.
+resources:
+  - ccg-crowdsec-banlist.yaml
+  - ccnp-host-deny-crowdsec.yaml
+  - cronjob-banlist-sync.yaml
