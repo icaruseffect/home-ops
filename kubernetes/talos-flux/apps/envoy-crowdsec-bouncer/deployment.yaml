@@ -24,7 +24,10 @@ spec:
       serviceAccountName: envoy-crowdsec-bouncer
       containers:
         - name: bouncer
-          image: ghcr.io/kdwils/envoy-proxy-bouncer:v0.8.3
+          # v0.8.4+ adds CAPTCHA remediation (Turnstile/reCAPTCHA); v0.8.3 has
+          # none. Renovate watches this image via the customManager in
+          # .github/renovate.json5.
+          image: ghcr.io/kdwils/envoy-proxy-bouncer:v0.8.5
           env:
             # viper: prefix ENVOY_BOUNCER, key path bouncer.lapiUrl →
             # ENVOY_BOUNCER_BOUNCER_LAPIURL (chart uses the same mapping for
@@ -45,6 +48,52 @@ spec:
             # Fail-open if CrowdSec is unavailable: reduces latency when LAPI is slow or down.
             - name: ENVOY_BOUNCER_BOUNCER_FAILONERROR
               value: "false"
+            # CAPTCHA remediation (v0.8.4+): IPs with a CrowdSec decision of
+            # type "captcha" are redirected to the challenge page served on
+            # the HTTP port (8081), exposed publicly via httproute-captcha.yaml
+            # at https://captcha.${SECRET_DOMAIN}/captcha/. Successful solving
+            # issues a signed, IP-bound, HTTP-only cookie scoped to the parent
+            # domain; requests carry it until sessionDuration expires.
+            # Non-browser clients (Nextcloud DAV/filesync) are NOT sent here:
+            # their routes point at the ban-only instance in
+            # deployment-banonly.yaml, which allows captcha decisions through
+            # (verified in bouncer source: checkCaptcha returns "allow" when
+            # captcha is disabled) while still enforcing bans.
+            - name: ENVOY_BOUNCER_CAPTCHA_ENABLED
+              value: "true"
+            - name: ENVOY_BOUNCER_CAPTCHA_PROVIDER
+              value: turnstile
+            # Public Turnstile site key (appears in the challenge page HTML).
+            # Replace with the key from the Cloudflare dashboard.
+            - name: ENVOY_BOUNCER_CAPTCHA_SITEKEY
+              value: REPLACE_ME_TURNSTILE_SITE_KEY
+            - name: ENVOY_BOUNCER_CAPTCHA_SECRETKEY
+              valueFrom:
+                secretKeyRef:
+                  name: crowdsec-captcha
+                  key: turnstile-secret-key
+            # JWT signing key for challenge/verification tokens (min 32 bytes,
+            # generate with: openssl rand -base64 32). Stored in the same
+            # sops-encrypted secret; fill both keys with `sops edit`.
+            - name: ENVOY_BOUNCER_CAPTCHA_SIGNINGKEY
+              valueFrom:
+                secretKeyRef:
+                  name: crowdsec-captcha
+                  key: signing-key
+            # Public base URL of the challenge page; the bouncer appends
+            # /captcha/challenge and /captcha/verify.
+            - name: ENVOY_BOUNCER_CAPTCHA_CALLBACKURL
+              value: https://captcha.${SECRET_DOMAIN}
+            # Parent domain so the verification cookie is accepted on all
+            # *.${SECRET_DOMAIN} routes.
+            - name: ENVOY_BOUNCER_CAPTCHA_COOKIEDOMAIN
+              value: .${SECRET_DOMAIN}
+            - name: ENVOY_BOUNCER_CAPTCHA_SECURECOOKIE
+              value: "true"
+            # How long a solved captcha stays valid (default 15m; raised for
+            # homelab UX). Challenge tokens stay at the 5m default.
+            - name: ENVOY_BOUNCER_CAPTCHA_SESSIONDURATION
+              value: 1h
           ports:
             - name: grpc
               containerPort: 8080

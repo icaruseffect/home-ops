@@ -60,6 +60,30 @@ config:
       - ntfy_default
     on_success: break
     ---
+    name: captcha_remediation_first_offense
+    # First-time offenders on noisy HTTP scan/probe scenarios get a CAPTCHA
+    # challenge instead of a ban. The envoy bouncer (v0.8.4+) redirects them
+    # to its challenge page at captcha.${SECRET_DOMAIN}; solving it issues a
+    # signed cookie valid for ENVOY_BOUNCER_CAPTCHA_SESSIONDURATION.
+    #
+    # GetActiveDecisionsCount == 0 is deliberate: captcha is ONLY issued to
+    # IPs with no active decision at all. Any IP that already has a decision
+    # (captcha or ban) matches default_ip_remediation_already_blocked above
+    # and gets a ban, so repeat offenders are always banned, never just
+    # re-challenged. This also keeps the bouncer's decision cache unambiguous:
+    # it stores one decision per IP (last write wins), so an IP must never
+    # hold a ban and a captcha decision at the same time.
+    #
+    # Non-browser clients (Nextcloud CalDAV/filesync, OCS API) are routed to
+    # the ban-only bouncer instance, which lets captcha decisions pass
+    # through, so sync clients are never challenged.
+    filters:
+      - 'Alert.Remediation == true && Alert.GetScope() == "Ip" && Alert.GetScenario() matches "(?i)(scan|probe|crawl|bad-user-agent|unknown-host)" && GetActiveDecisionsCount(Alert.GetValue()) == 0'
+    decisions:
+      - type: captcha
+        duration: 4h
+    on_success: break
+    ---
     name: default_ip_remediation
     # Everything else (crawling, probing, bad user agents, ...): ban, no notification.
     filters:
