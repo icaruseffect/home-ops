@@ -138,6 +138,8 @@ httpRoute:
         # AppSec challenge relay in the separate AppSec PR).
         - type: ExternalAuth
           externalAuth:
+            forwardBody:
+              maxSize: 65536
             protocol: GRPC
             grpc: {}
             backendRef:

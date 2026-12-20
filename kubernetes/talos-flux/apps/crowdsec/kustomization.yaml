@@ -7,6 +7,7 @@ resources:
   - helmrepository.yaml
   - helmrelease.yaml
   - secret-crowdsec.sops.yaml
+  - secret-crowdsec-appsec.sops.yaml
   - secret-crowdsec-ntfy.sops.yaml
   - secret-crowdsec-whitelist.sops.yaml
   - httproute-unknown-host.yaml

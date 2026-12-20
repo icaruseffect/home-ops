@@ -102,6 +102,8 @@ spec:
         filters:
           - type: ExternalAuth
             externalAuth:
+              forwardBody:
+                maxSize: 65536
               protocol: GRPC
               grpc: {}
               backendRef:

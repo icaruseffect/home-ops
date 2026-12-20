@@ -47,6 +47,8 @@ spec:
       filters:
         - type: ExternalAuth
           externalAuth:
+            forwardBody:
+              maxSize: 65536
             # HTTP mode: cilium leaves GrpcService.Timeout unset → envoy's
             # 200ms default (cilium#48906); the bouncer serves Check on :8081
             # where the HTTP transport gets its proper timeout.
