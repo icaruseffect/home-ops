@@ -90,7 +90,19 @@ httpRoute:
             value: /remote.php/dav
         - path:
             type: PathPrefix
+            value: /remote.php/caldav
+        - path:
+            type: PathPrefix
+            value: /remote.php/carddav
+        - path:
+            type: PathPrefix
+            value: /remote.php/webdav
+        - path:
+            type: PathPrefix
             value: /ocs/v2.php
+        - path:
+            type: PathPrefix
+            value: /ocs/v1.php
         - path:
             type: Exact
             value: /status.php

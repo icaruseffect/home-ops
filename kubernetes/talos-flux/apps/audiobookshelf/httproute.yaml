@@ -15,6 +15,28 @@ spec:
   hostnames:
     - audiobookshelf.${SECRET_DOMAIN}
   rules:
+    # Audiobookshelf mobile app + podcast RSS feeds use /api/ with tokens
+    # (non-interactive) -> ban-only instance. The web UI on / keeps the
+    # captcha instance (its /api calls from the browser bypass captcha, but
+    # the page load itself stays gated).
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+      backendRefs:
+        - name: audiobookshelf
+          port: 80
     - matches:
         - path:
             type: PathPrefix
