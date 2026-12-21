@@ -8,6 +8,8 @@ metadata:
 spec:
   instances: 1
 
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.5
+
   postgresql:
     parameters:
       max_connections: "100"
@@ -35,8 +37,8 @@ spec:
       dataChecksums: true
 
   storage:
-    size: 10Gi
-    storageClass: longhorn
+    size: 20Gi
+    storageClass: openebs-hostpath
 
   # resources:
   #   requests:

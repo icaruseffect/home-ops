@@ -7,18 +7,18 @@ metadata:
   labels:
     app: mail-archiver
   annotations:
-    cert-manager.io/cluster-issuer: ca-issuer                                                                                      │
-    cert-manager.io/private-key-algorithm: ECDSA                                                                                   │
-    cert-manager.io/private-key-size: 256                                                                                          │
+    cert-manager.io/cluster-issuer: ca-issuer
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
     k8s-gateway.dns/hostname: mail-archiver.lab.lan
 spec:
   ingressClassName: cilium
   tls:
     - hosts:
-        - mail-archiver.${SECRET_DOMAIN}
+        - mail-archiver.lab.lan
       secretName: mail-archiver-tls
   rules:
-    - host: mail-archiver.${SECRET_DOMAIN}
+    - host: mail-archiver.lab.lan
       http:
         paths:
           - path: /

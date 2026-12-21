@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: mail-archiver
-          image: s1t5/mailarchiver:latest
+          image: s1t5/mailarchiver:2612.1
           ports:
             - containerPort: 5000
           command: ["/bin/sh"]

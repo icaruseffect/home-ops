@@ -1,0 +1,19 @@
+---
+# Homelab convention (see apps/paperless/database/database-homeassistant.yaml): this cluster's
+# CNPG operator does not have the Database CRD reconciler registered, so the MailArchiver
+# database and its mailuser role are created by the Cluster's own bootstrap.initdb below
+# (database: MailArchiver, owner: mailuser) -- which IS reconciled. This CR is declarative
+# documentation of that contract, kept consistent with house style in case the reconciler is
+# ever enabled. Consumed in-namespace by the mail-archiver Deployment via the CNPG-generated
+# secret mail-archiver-postgres-cluster-app.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: mail-archiver-database
+  namespace: mail-archiver
+spec:
+  cluster:
+    name: mail-archiver-postgres-cluster
+  name: MailArchiver
+  owner: mailuser
+  ensure: present

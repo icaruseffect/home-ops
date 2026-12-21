@@ -9,6 +9,7 @@ data:
   Authentication__Enabled: "true"
   Authentication__SessionTimeoutMinutes: "60"
   Authentication__CookieName: "MailArchiverAuth"
+  Authentication__CookieSameSite: "Lax"
 
   # MailSync Settings
   MailSync__IntervalMinutes: "15"
@@ -30,3 +31,10 @@ data:
 
   # Npgsql Settings
   Npgsql__CommandTimeout: "900"
+
+  # OIDC / SSO (Authelia instance on talos-flux)
+  OAuth__Enabled: "true"
+  OAuth__Authority: "https://auth.${SECRET_DOMAIN}/"
+  OAuth__ClientId: "mail-archiver"
+  OAuth__DisplayName: "Authelia SSO"
+  OAuth__AutoApproveUsers: "true"
