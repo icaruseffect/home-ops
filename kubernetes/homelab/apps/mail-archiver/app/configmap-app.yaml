@@ -38,3 +38,4 @@ data:
   OAuth__ClientId: "mail-archiver"
   OAuth__DisplayName: "Authelia SSO"
   OAuth__AutoApproveUsers: "true"
+  OAuth__AdminEmails__0: "fklingel@posteo.de"
