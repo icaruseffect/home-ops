@@ -6,11 +6,5 @@ namespace: homeautomation
 resources:
   - helm-repo.yaml
   - helm-release.yaml
-  - configmap.yaml
+  - secret-zigbee2mqtt.sops.yaml
   - persistent-volume-claim.yaml
-configMapGenerator:
-  - name: zigbee2mqtt-values
-    files:
-      - zigbee2mqtt-values.yaml
-    options:
-      disableNameSuffixHash: true

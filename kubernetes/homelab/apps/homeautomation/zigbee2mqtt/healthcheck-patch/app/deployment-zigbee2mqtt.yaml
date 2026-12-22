@@ -55,7 +55,7 @@ spec:
               value: /data
             - name: Z2M_WATCHDOG
               value: 0.5,1,2,3,6,15
-          image: ghcr.io/koenkk/zigbee2mqtt:2.14.4
+          image: ghcr.io/koenkk/zigbee2mqtt:2
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
@@ -96,6 +96,10 @@ spec:
             - mountPath: /app/configuration.yaml
               name: zigbee2mqtt-settings
               subPath: configuration.yaml
+            - mountPath: /data/secret.yaml
+              name: zigbee2mqtt-secret
+              subPath: secret.yaml
+              readOnly: true
       dnsPolicy: ClusterFirst
       enableServiceLinks: true
       initContainers:
@@ -131,6 +135,10 @@ spec:
         - name: zigbee2mqtt-data
           persistentVolumeClaim:
             claimName: zigbee2mqtt-data
+        - name: zigbee2mqtt-secret
+          secret:
+            secretName: zigbee2mqtt-secret
+            defaultMode: 0400
 status:
   availableReplicas: 1
   conditions:

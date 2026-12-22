@@ -24,10 +24,69 @@ spec:
   values:
     image:
       repository: ghcr.io/koenkk/zigbee2mqtt
-      tag: 2.14.4
+      tag: "2"
     priorityClassName: homelab-important
-    # Guaranteed QoS (request == limit): actual usage is ~120Mi, so 256Mi
-    # is real headroom, not padding.
+    # Seed config only; credentials are read from the Secret-backed /data/secret.yaml.
+    config:
+      availability:
+        enabled: true
+        active:
+          timeout: 10
+        passive:
+          timeout: 1500
+      advanced:
+        last_seen: ISO_8601
+        log_level: warning
+        log_output:
+          - console
+        network_key: "!secret network_key"
+        pan_id: 35953
+        ext_pan_id:
+          - 8
+          - 116
+          - 198
+          - 238
+          - 29
+          - 234
+          - 113
+          - 49
+        log_syslog:
+          app_name: Zigbee2MQTT
+          eol: /n
+          host: localhost
+          localhost: localhost
+          path: /dev/log
+          pid: process.pid
+          port: 514
+          protocol: udp4
+          type: "5424"
+      frontend:
+        enabled: true
+        port: 8080
+        url: https://zigbee.lab.lan/
+        package: zigbee2mqtt-windfront
+      homeassistant:
+        enabled: true
+        discovery_topic: homeassistant
+        status_topic: homeassistant/status
+      mqtt:
+        base_topic: zigbee2mqtt
+        include_device_information: true
+        password: "!secret mqtt_password"
+        server: mqtts://mqtt.lan
+        user: zigbee2mqtt
+        keepalive: 60
+        reject_unauthorized: false
+        version: 5
+        client_id: zigbee2mqtt-1
+      serial:
+        port: /dev/ttyACM0
+        adapter: zstack
+      devices: devices.yaml
+      groups: groups.yaml
+      version: 4
+      health:
+        interval: 10
     resources:
       requests:
         cpu: 100m
@@ -49,14 +108,14 @@ spec:
         type: hostPath
         hostPath: /dev/serial/by-id/usb-Silicon_Labs_slae.sh_cc2652rb_stick_-_slaesh_s_iot_stuff_00_12_4B_00_23_93_22_DA-if00-port0
         mountPath: /dev/ttyACM0
-    additionalVolumeMounts:
-      - name: zigbee2mqtt-settings
-        mountPath: /app/configuration.yaml
-        subPath: configuration.yaml
-    additionalVolumes:
-      - name: zigbee2mqtt-settings
-        configMap:
-          name: zigbee2mqtt-settings
+      zigbee2mqtt-secret:
+        enabled: true
+        type: secret
+        name: zigbee2mqtt-secret
+        mountPath: /data/secret.yaml
+        subPath: secret.yaml
+        readOnly: true
+        defaultMode: 0400
     initContainers:
       init-config:
         image: busybox
@@ -68,7 +127,3 @@ spec:
         volumeMounts:
           - name: data
             mountPath: /data
-  valuesFrom:
-    - kind: ConfigMap
-      name: zigbee2mqtt-values
-      valuesKey: zigbee2mqtt-values.yaml
