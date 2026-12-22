@@ -9,7 +9,7 @@ metadata:
     substitution.flux.home.arpa/enabled: "true"
 spec:
   interval: 10m
-  path: ./kubernetes/homelab/apps/finance/app
+  path: ./kubernetes/homelab/apps/finance/fava
   prune: true
   sourceRef:
     kind: GitRepository
