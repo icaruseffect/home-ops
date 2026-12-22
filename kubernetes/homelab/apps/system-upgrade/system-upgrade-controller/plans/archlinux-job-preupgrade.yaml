@@ -38,7 +38,7 @@ spec:
 
               TARGET_PKG_VERSION="${TARGET_VERSION#v}"
               pacman -Sy --noconfirm
-              if ! pacman -Ss "^kubeadm $TARGET_PKG_VERSION" >/dev/null; then
+              if ! pacman -Si kubeadm | grep -q "^Version.*: ${TARGET_PKG_VERSION}-"; then
                 echo "Target version $TARGET_PKG_VERSION not found in repositories yet"
                 exit 1
               fi

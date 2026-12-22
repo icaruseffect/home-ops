@@ -10,7 +10,7 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
-  path: kubernetes/apps/system-upgrade/system-upgrade-controller/app
+  path: kubernetes/homelab/apps/system-upgrade/system-upgrade-controller/app
   prune: true
   sourceRef:
     kind: GitRepository
@@ -35,7 +35,7 @@ spec:
   dependsOn:
     - name: system-upgrade-controller
       namespace: *ns
-  path: kubernetes/apps/system-upgrade/system-upgrade-controller/plans
+  path: kubernetes/homelab/apps/system-upgrade/system-upgrade-controller/plans
   prune: true
   sourceRef:
     kind: GitRepository
@@ -45,7 +45,3 @@ spec:
   interval: 30m
   retryInterval: 1m
   timeout: 5m
-  postBuild:
-    substituteFrom:
-      - kind: ConfigMap
-        name: versions

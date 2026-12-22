@@ -12,7 +12,7 @@ spec:
   # file. There is no automatic version tracking for this Arch Linux node --
   # check what's available first with the archlinux-k8s-preupgrade-check Job
   # in this directory before bumping.
-  version: v1.36.4
+  version: v1.37.4
   serviceAccountName: system-upgrade
   # No drain: this is a single-node cluster, so there's nowhere to evict
   # workloads to, and single-instance CNPG PostgreSQL clusters run their own
