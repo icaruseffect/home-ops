@@ -6,10 +6,10 @@ resources:
   - namespace.yaml
   - vmware-tanzu-charts.yaml
   - backupstoragelocation-default.yaml
-  - secret-cloud-credentials.yaml
+  - secret-cloud-credentials.sops.yaml
   - helmrelease.yaml
   # - snapshotclass-openebs-local.yaml
-  - secret-velero-repo-credentials.yaml
+  - secret-velero-repo-credentials.sops.yaml
   - schedule-daily.yaml
   - schedule-weekly.yaml
   - schedule-monthly.yaml
