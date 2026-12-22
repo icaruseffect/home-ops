@@ -11,7 +11,7 @@ spec:
   # changes to make the controller re-run it. The archlinux-kernel-reboot-
   # trigger CronJob bumps this to "weekly-YYYYMMDD" on its schedule; the
   # value here is only what's applied on first apply / manual runs.
-  version: weekly-init
+  version: weekly-20261222
   serviceAccountName: system-upgrade
   # See plans/archlinux.yaml for why there's no drain here: single-node
   # cluster (nowhere to evict to) plus CNPG PodDisruptionBudgets that block
@@ -30,8 +30,8 @@ spec:
 
         pacman -Sy --noconfirm
 
-        if ! pacman -Qu linux >/dev/null 2>&1; then
-          echo "No kernel update available; nothing to do"
+        if ! pacman -Qu linux linux-lts >/dev/null 2>&1; then
+          echo "No linux/linux-lts update available; nothing to do"
           exit 0
         fi
 
