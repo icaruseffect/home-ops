@@ -331,6 +331,15 @@ nextcloud:
           set -e
           apt-get update -qq && apt-get install -y --no-install-recommends ffmpeg
           rm -rf /var/lib/apt/lists/*
+        configure-oidc.sh: |
+          #!/bin/bash
+          set -e
+          echo "[INFO] Running OIDC configuration from mounted ConfigMap..."
+          if [ -f /oidc-config/configure-oidc.sh ]; then
+            bash /oidc-config/configure-oidc.sh
+          else
+            echo "[WARN] OIDC config script not found, skipping..."
+          fi
     pre-upgrade:
     post-upgrade:
     # before-starting.servername.sh is disabled: hook scripts run as
@@ -417,6 +426,10 @@ nextcloud:
       configMap:
         name: post-upgrade-scripts
         defaultMode: 0755
+    - name: oidc-config
+      configMap:
+        name: oidc-config-scripts
+        defaultMode: 0755
     - name: log-agent-config
       configMap:
         name: nextcloud-log-agent
@@ -438,6 +451,9 @@ nextcloud:
       mountPath: /docker-entrypoint-hooks.d/pre-upgrade/
     - name: post-upgrade-scripts
       mountPath: /docker-entrypoint-hooks.d/post-upgrade/
+    - name: oidc-config
+      mountPath: /oidc-config
+      readOnly: true
     - name: apache-remoteip
       mountPath: /etc/apache2/conf-enabled/remoteip.conf
       subPath: remoteip.conf
