@@ -13,14 +13,14 @@ spec:
   config:
     # checksumAlgorithm: ""
     profile: default
-    region: EU
+    region: eu-central-003
     s3ForcePathStyle: "true"
-    s3Url: https://eu2.contabostorage.com
+    s3Url: https://s3.eu-central-003.backblazeb2.com
   credential:
     key: cloud
     name: cloud-credentials
   default: true
   objectStorage:
-    bucket: velero
-    prefix: homelab
+    bucket: velero-homelab-fkl
+    prefix: velero
   provider: aws

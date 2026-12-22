@@ -1,0 +1,43 @@
+---
+# Mirrors paperless/database/paperless-backup-store.yaml: barman-cloud plugin ->
+# in-cluster rclone S3 proxy (B2 backend). Retention 30d.
+# Credentials: rclone-s3-proxy-auth secret, copied from the paperless namespace
+# into mail-archiver at apply time (hand-applied; not committed to git).
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: mail-archiver-backup-store
+  namespace: mail-archiver
+spec:
+  configuration:
+    destinationPath: s3://s3proxy/mail-archiver
+    endpointURL: http://rclone-s3-proxy.s3proxy.svc.cluster.local:8080
+    s3Credentials:
+      accessKeyId:
+        name: rclone-s3-proxy-auth
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: rclone-s3-proxy-auth
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+      maxParallel: 2
+    data:
+      compression: gzip
+      jobs: 2
+  retentionPolicy: "30d"
+  instanceSidecarConfiguration:
+    retentionPolicyIntervalSeconds: 1800
+    env:
+      # boto3 >=1.36 checksum headers get rejected by rclone-serve — same workaround
+      # used by the paperless store.
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi

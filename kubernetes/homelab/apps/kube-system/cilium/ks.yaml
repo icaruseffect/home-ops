@@ -9,7 +9,7 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
-  path: kubernetes/apps/kube-system/cilium/app
+  path: ./kubernetes/homelab/apps/kube-system/cilium/app
   prune: false # never should be deleted
   sourceRef:
     kind: GitRepository
@@ -33,7 +33,7 @@ spec:
   dependsOn:
     - name: cilium
       namespace: *ns
-  path: kubernetes/apps/kube-system/cilium/config
+  path: ./kubernetes/homelab/apps/kube-system/cilium/config
   prune: false # never should be deleted
   sourceRef:
     kind: GitRepository
@@ -61,7 +61,7 @@ spec:
     - name: cilium-config
       namespace: *namespace
   interval: 1h
-  path: kubernetes/apps/kube-system/cilium/gateway
+  path: ./kubernetes/homelab/apps/kube-system/cilium/gateway
   prune: true
   retryInterval: 2m
   sourceRef:

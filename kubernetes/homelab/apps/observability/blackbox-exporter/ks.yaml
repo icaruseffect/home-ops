@@ -9,7 +9,7 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   interval: 1h
-  path: kubernetes/apps/observability/blackbox-exporter/app
+  path: ./kubernetes/homelab/apps/observability/blackbox-exporter/app
   prune: true
   sourceRef:
     kind: GitRepository
@@ -32,7 +32,7 @@ spec:
     - name: blackbox-exporter
       namespace: *namespace
   interval: 1h
-  path: ./kubernetes/apps/observability/blackbox-exporter/probes
+  path: ./kubernetes/homelab/apps/observability/blackbox-exporter/probes
   prune: true
   sourceRef:
     kind: GitRepository

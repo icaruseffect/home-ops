@@ -4,7 +4,6 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: paperless
 resources:
-  - secret-paperless-db.yaml
   - cluster-paperless.yaml
   - paperless-backup-store.yaml
   - scheduledbackup-paperless.yaml

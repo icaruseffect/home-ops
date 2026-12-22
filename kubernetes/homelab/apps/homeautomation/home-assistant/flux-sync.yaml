@@ -12,7 +12,7 @@ metadata:
     substitution.flux.home.arpa/enabled: "true"
 spec:
   interval: 10m
-  path: ./kubernetes/talos-flux/apps/home-automation/home-assistant/app
+  path: ./kubernetes/homelab/apps/homeautomation/home-assistant/app
   prune: true
   sourceRef:
     kind: GitRepository

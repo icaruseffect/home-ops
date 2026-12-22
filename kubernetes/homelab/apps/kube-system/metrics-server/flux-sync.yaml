@@ -8,7 +8,7 @@ metadata:
   labels:
     substitution.flux.home.arpa/enabled: "true"
 spec:
-  path: ./kubernetes/kube-nas/apps/kube-system/metrics-server/app
+  path: ./kubernetes/homelab/apps/kube-system/metrics-server/app
   prune: false # never should be deleted
   sourceRef:
     kind: GitRepository

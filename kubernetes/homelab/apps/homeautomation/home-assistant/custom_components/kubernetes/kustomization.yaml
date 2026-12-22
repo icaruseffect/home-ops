@@ -6,4 +6,3 @@ resources:
   - clusterrole.yaml
   - clusterrolebinding.yaml
   - serviceaccount.yaml
-  - serviceaccount-token-secret.yaml

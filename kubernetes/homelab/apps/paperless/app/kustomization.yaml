@@ -6,9 +6,6 @@ namespace: paperless
 resources:
   - helm-repo.yaml
   - helm-release.yaml
-  - secret-paperless-auth.yaml
-  # - secret-paperless-db.yaml
-  - secret-paperless.yaml
   - secret-paperless-app-vars.sops.yaml
   - scrapeconfig-celery-flower.yaml
 

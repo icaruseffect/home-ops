@@ -27,6 +27,16 @@ spec:
     - kind: ConfigMap
       name: music-assistant-server-values
       valuesKey: values.yaml
+  values:
+    defaultPodOptions:
+      annotations:
+        k8s.v1.cni.cncf.io/networks: |
+          [{
+            "name": "macvlan-homeautomation",
+            "namespace": "homeautomation",
+            "ips": ["192.168.8.254/24"]
+          }]
+        reloader.stakater.com/auto: "true"
   postRenderers:
     - kustomize:
         patches:

@@ -90,7 +90,7 @@ config:
     server: "mqtt://router.lan"
     # MQTT server authentication, uncomment if required:
     user: zigbee2mqtt
-    password: "Fd34Aiud2~co77~7"
+    password: "!secret mqtt_password"
     # client_id: my_id
     # Alternatively, credentials may be put into a separate file, managed through a secret:
     # password: '!secret password'
@@ -106,7 +106,7 @@ config:
     # adapter: deconz
 
   advanced:
-    network_key: GENERATE
+    network_key: "!secret network_key"
     log_output:
       - console
     log_level: info
