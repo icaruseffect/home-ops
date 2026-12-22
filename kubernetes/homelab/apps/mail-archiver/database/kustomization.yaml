@@ -6,6 +6,7 @@ namespace: mail-archiver
 
 resources:
   - postgresql.yaml
-  - database-mail-archiver.yaml
+  - mail-archiver-backup-store.yaml
+  - scheduledbackup-mail-archiver.yaml
   - servicemonitor.yaml
   # - networkpolicy.yaml
