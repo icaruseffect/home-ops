@@ -16,7 +16,7 @@ spec:
       namespace: database
     - name: onepassword
       namespace: external-secrets
-  path: kubernetes/apps/observability/gatus/app
+  path: ./kubernetes/homelab/apps/observability/gatus/app
   prune: true
   sourceRef:
     kind: GitRepository
