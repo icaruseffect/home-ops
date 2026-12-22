@@ -24,6 +24,8 @@ spec:
   interval: 30m
   upgrade:
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 3
   values:
     controllers:

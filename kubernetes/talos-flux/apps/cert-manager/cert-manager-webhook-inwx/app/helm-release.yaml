@@ -23,6 +23,8 @@ spec:
   upgrade:
     crds: CreateReplace
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 5
   values:
     replicaCount: 1

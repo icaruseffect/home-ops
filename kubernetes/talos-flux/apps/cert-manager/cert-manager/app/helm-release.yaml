@@ -23,6 +23,8 @@ spec:
   upgrade:
     crds: CreateReplace
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 5
   # Gateway API shim controller (cert-manager 1.15: config requires apiVersion/kind;
   # the gateway controller is behind the ExperimentalGatewayAPISupport feature gate)

@@ -18,7 +18,10 @@ spec:
     remediation: { retries: 3 }
   upgrade:
     cleanupOnFail: true
-    remediation: { retries: 3 }
+    remediation:
+      strategy: rollback
+      remediateLastFailure: true
+      retries: 3
   values:
     # all-in-one replaces the separate master/volume/filer/s3 deployments
     master: { enabled: false }

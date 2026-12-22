@@ -25,6 +25,8 @@ spec:
     disableWait: true
     cleanupOnFail: true
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 3
   values:
     # Evict-last priority on this saturated node (DB operator starved repeatedly in

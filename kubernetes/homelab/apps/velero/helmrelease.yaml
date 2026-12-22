@@ -15,6 +15,14 @@ spec:
         kind: HelmRepository
         name: vmware-tanzu-charts
         namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      strategy: rollback
+      remediateLastFailure: true
+      retries: 3
   valuesFrom:
     - kind: ConfigMap
       name: helm-values

@@ -15,6 +15,14 @@ spec:
         name: metrics-server-charts
         namespace: flux-system
       interval: 30m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      strategy: rollback
+      remediateLastFailure: true
+      retries: 3
   values:
     args:
       - --kubelet-certificate-authority=/etc/ssl/certs/ca.crt

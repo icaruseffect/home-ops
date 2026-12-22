@@ -22,6 +22,8 @@ spec:
   upgrade:
     crds: CreateReplace
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 5
   # was unbounded (BestEffort-adjacent) - same class of fix as cilium
   # (see values.yaml there): give it real headroom over its observed steady

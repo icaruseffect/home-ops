@@ -13,6 +13,8 @@ spec:
   # wait-timeout left the release stuck in failed/Stalled until manual intervention.
   upgrade:
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 3
   chart:
     spec:

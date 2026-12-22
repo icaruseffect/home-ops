@@ -28,6 +28,8 @@ spec:
     cleanupOnFail: true
     crds: CreateReplace
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 3
   values:
     alertmanagerAddress: http://alertmanager-operated.observability.svc.cluster.local:9093

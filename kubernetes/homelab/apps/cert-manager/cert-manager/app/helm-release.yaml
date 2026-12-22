@@ -22,6 +22,8 @@ spec:
   upgrade:
     crds: CreateReplace
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 5
   valuesFrom:
     - kind: ConfigMap
