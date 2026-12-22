@@ -20,6 +20,8 @@ spec:
       retries: 3
   upgrade:
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 3
   values:
     # ori-edge/k8s_gateway (the previous image, quay.io/oriedge/k8s_gateway)

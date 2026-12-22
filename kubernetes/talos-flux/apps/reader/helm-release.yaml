@@ -14,6 +14,14 @@ spec:
         kind: HelmRepository
         name: gabe565-charts
         namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      strategy: rollback
+      remediateLastFailure: true
+      retries: 3
   values:
     image:
       tag: 2.3.4 # {"$imagepolicy": "flux-system:miniflux"}

@@ -20,6 +20,8 @@ spec:
       retries: 3
   upgrade:
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 3
   values:
     controllers:

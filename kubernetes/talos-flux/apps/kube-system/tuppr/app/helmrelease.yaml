@@ -18,6 +18,14 @@ spec:
         name: home-operations-charts
         namespace: flux-system
       interval: 30m
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      strategy: rollback
+      remediateLastFailure: true
+      retries: 3
   values:
     # Replicate the chart-default tolerations PLUS node.kubernetes.io/unschedulable.
     # Root cause of the single-node wedge: tuppr cordons the node during an

@@ -14,6 +14,14 @@ spec:
         kind: HelmRepository
         name: ping-exporter-chart
         namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      strategy: rollback
+      remediateLastFailure: true
+      retries: 3
   values:
     dns:
       refresh: 2m15s

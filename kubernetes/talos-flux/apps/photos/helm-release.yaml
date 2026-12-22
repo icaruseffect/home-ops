@@ -27,6 +27,8 @@ spec:
   upgrade:
     disableWait: true
     remediation:
+      strategy: rollback
+      remediateLastFailure: true
       retries: 3
   values:
     defaultPodOptions:

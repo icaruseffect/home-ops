@@ -21,6 +21,7 @@ spec:
   upgrade:
     timeout: 10m
     remediation:
+      strategy: rollback
       retries: 2
       remediateLastFailure: true
     cleanupOnFail: true
