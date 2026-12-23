@@ -24,7 +24,7 @@ sops = "3.13.3"
 # https://github.com/budimanjojo/talhelper
 talhelper = "3.1.17"
 # https://www.talos.dev/
-talosctl = "1.14.4"
+talosctl = "1.15.0"
 # https://taskfile.dev/
 task = "3.54.0"
 # https://www.terraform.io/
