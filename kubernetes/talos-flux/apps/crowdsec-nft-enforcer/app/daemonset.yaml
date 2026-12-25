@@ -1,0 +1,81 @@
+---
+# Node-level ban enforcement for CrowdSec decisions, replacing the Cilium
+# host-firewall path that v1.20.6 leaves inert (host endpoint POLICY columns
+# stay Disabled regardless of ingested policies — see PR #22 body for the
+# evidence chain). Consumes CiliumCIDRGroup/crowdsec-banlist (read-only) and
+# programs an atomic nftables drop table in the host netns.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: crowdsec-nft-enforcer
+  namespace: crowdsec
+  labels:
+    app.kubernetes.io/name: crowdsec-nft-enforcer
+    app.kubernetes.io/part-of: crowdsec-hostfirewall
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: crowdsec-nft-enforcer
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  revisionHistoryLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: crowdsec-nft-enforcer
+        app.kubernetes.io/part-of: crowdsec-hostfirewall
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: contabo-de-1
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      serviceAccountName: crowdsec-nft-enforcer
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+      containers:
+        - name: enforcer
+          image: alpine:3.21
+          command:
+            - /bin/sh
+            - -c
+          args:
+            - |
+              apk add --no-cache nftables jq curl || {
+                echo "FATAL: package install failed (CDN unreachable?) — kernel keeps last-good ruleset until node reboot; fixing connectivity or pre-baking an image restores updates"
+                exit 1
+              }
+              exec /scripts/enforce.sh
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              add: ["NET_ADMIN"]
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - nft delete table inet crowdsec_banlist >/dev/null 2>&1 || true
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: crowdsec-nft-enforcer-script
+            defaultMode: 0755

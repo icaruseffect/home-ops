@@ -14,6 +14,7 @@ resources:
   - ./cert-manager/cert-manager-webhook-inwx/flux-sync.yaml
   - ./cert-manager/reflector/flux-sync.yaml
   - ./cloud/nextcloud/flux-sync.yaml
+  - ./crowdsec-nft-enforcer/flux-sync.yaml
   - ./database/cloudnative-pg/flux-sync.yaml
   - ./database/dragonfly/flux-sync.yaml
   - ./flux-system/gotk/flux-sync.yaml

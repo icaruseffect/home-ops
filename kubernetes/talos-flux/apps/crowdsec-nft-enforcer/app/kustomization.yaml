@@ -1,0 +1,13 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Namespaces are declared per-manifest (crowdsec); NO global `namespace:` —
+# it would stamp metadata.namespace onto the cluster-scoped ClusterRole/
+# ClusterRoleBinding objects, which must not carry one.
+resources:
+  - serviceaccount.yaml
+  - clusterrole.yaml
+  - clusterrolebinding.yaml
+  - configmap-enforcer.yaml
+  - daemonset.yaml
