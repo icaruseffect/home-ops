@@ -24,8 +24,6 @@ spec:
               protocol: UDP
             - port: "50000"
               protocol: TCP
-            - port: "50002"
-              protocol: TCP
             - port: "80"
               protocol: TCP
             - port: "443"
