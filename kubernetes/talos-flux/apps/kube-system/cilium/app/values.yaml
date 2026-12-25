@@ -10,6 +10,14 @@ rollOutCiliumPods: true
 
 devices: eth0
 
+# Host policies (the node-selecting CCNPs in ../config) are enforced through
+# the host firewall, which binds `devices` above only. NetBird (own WG iface)
+# and pod-bound traffic (e.g. Stalwart externalIPs) never traverse it. Known
+# wart: first enforcement may briefly drop reply traffic (cilium #25448),
+# settles within seconds.
+hostFirewall:
+  enabled: true
+
 cni:
   exclusive: false
   # permit pods to start without Cilium CNI during agent restarts; without this,
