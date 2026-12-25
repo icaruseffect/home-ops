@@ -24,7 +24,8 @@
 # Small-blocklist guardrails (see PR body for rationale):
 # - only type=ban decisions (captcha decisions never reach L4)
 # - private/ULA/loopback/link-local/multicast/unspecified always skipped
-# - EXCLUDE_CIDRS always skipped (own public IPs — never ban infrastructure)
+# - EXCLUDE_CIDRS always skipped (own public IPs + NetBird peer pools — never
+#   ban infrastructure or mesh peers)
 # - EXCLUDE_SCENARIOS drops the bulk feed scenarios by default (http:scan =
 #   CrowdSec Cloud/API scan intel, firehol_cybercrime = community blocklist);
 #   local high-signal detections (incl. k8s:bruteforce and the Stalwart
@@ -101,8 +102,9 @@ spec:
                 - name: MAX_ENTRIES
                   value: "5000"
                 - name: EXCLUDE_CIDRS
-                  # own public IPs — infrastructure must never be denied
-                  value: "${SECRET_PUBLIC_IP4}/32,${SECRET_PUBLIC_IP6}/128"
+                  # own public IPs — infrastructure must never be denied;
+                  # NetBird peer pools (account network_range/_v6) — mesh peers must never be banned
+                  value: "${SECRET_PUBLIC_IP4}/32,${SECRET_PUBLIC_IP6}/128,100.66.0.0/16,fdde:e72c:bce5:c49a::/64"
                 - name: SCENARIO_FILTER
                   value: "" # optional allow-list regex: only matching scenarios sync
                 - name: EXCLUDE_ORIGINS
