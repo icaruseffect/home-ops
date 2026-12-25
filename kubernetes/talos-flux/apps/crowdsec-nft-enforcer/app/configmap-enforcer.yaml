@@ -1,0 +1,141 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crowdsec-nft-enforcer-script
+  namespace: crowdsec
+  labels:
+    app.kubernetes.io/name: crowdsec-nft-enforcer
+    app.kubernetes.io/part-of: crowdsec-hostfirewall
+data:
+  enforce.sh: |
+    #!/bin/sh
+    # crowdsec-nft-enforcer — renders CiliumCIDRGroup/crowdsec-banlist into an
+    # atomic nftables drop table in the host netns.
+    #
+    # Contract:
+    #  - Source of truth: spec.externalCIDRs of the CCG (written by the
+    #    crowdsec-hostfirewall ban-list sync cronjob, MODE=enforce).
+    #  - Fail-static: fetch/parse/render problems keep the LAST-GOOD ruleset
+    #    and log loudly; never invents, widens, or flushes bans on error.
+    #  - Drops only listed sources (chain policy accept); legitimate traffic
+    #    is untouched by construction. Exclusions (own public IPs, NetBird
+    #    peer pools, private ranges) are structural in the sync job — this
+    #    layer trusts that boundary and sanity-checks syntax + size only.
+    #  - Kernel rules do not survive node reboots; kubelet restarts this pod
+    #    and the first cycle reapplies (brief unenforced window after reboot).
+    #  - An empty CCG list legitimately means "no bans": the swap clears the
+    #    table atomically (same mechanism as any update).
+    set -u
+
+    CCG_NAME=${CCG_NAME:-crowdsec-banlist}
+    POLL_INTERVAL=${POLL_INTERVAL:-60}
+    MAX_ENTRIES=${MAX_ENTRIES:-5000}
+    TABLE=crowdsec_banlist
+    API_ROOT=https://kubernetes.default.svc:443/apis/cilium.io/v2/ciliumcidrgroups
+    TOKEN_FILE=/var/run/secrets/kubernetes.io/serviceaccount/token
+    CA_FILE=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    BODY=/tmp/ruleset-body.nft
+    SWAP=/tmp/ruleset-swap.nft
+    CCG_JSON=/tmp/ccg.json
+    NFT_ERR=/tmp/nfterr.txt
+
+    log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"; }
+
+    fetch_cidrs() {
+        curl --fail --silent --show-error --max-time 15 \
+            --cacert "$CA_FILE" \
+            -H "Authorization: Bearer $(cat "$TOKEN_FILE")" \
+            "$API_ROOT/$CCG_NAME" -o "$CCG_JSON" || return 1
+        jq -r '(.spec.externalCIDRs // [])[]?' "$CCG_JSON"
+    }
+
+    # Splits a newline list into v4/v6 (blank-safe) and counts each family.
+    split_families() {
+        if [ -z "$1" ]; then
+            V4=""
+            V6=""
+        else
+            V4=$(printf '%s\n' "$1" | grep -v ':' | grep . || true)
+            V6=$(printf '%s\n' "$1" | grep ':' | grep . || true)
+        fi
+        N4=$(printf '%s\n' "$V4" | grep -c . || true)
+        N6=$(printf '%s\n' "$V6" | grep -c . || true)
+    }
+
+    validate() {
+        _raw=$1
+        if [ -z "$_raw" ]; then
+            log "EMPTY_LIST: CCG has no externalCIDRs — will clear bans atomically"
+            return 0
+        fi
+        _n=$(printf '%s\n' "$_raw" | grep -c . || true)
+        if [ "$_n" -gt "$MAX_ENTRIES" ]; then
+            log "REFUSE entry-count=$_n exceeds MAX_ENTRIES=$MAX_ENTRIES (upstream list suspect?) — keeping last-good"
+            return 1
+        fi
+        _bad=$(printf '%s\n' "$_raw" | grep -Ev '^([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?$|^[0-9a-fA-F:]+(/[0-9]{1,3})?$' || true)
+        if [ -n "$_bad" ]; then
+            log "REFUSE malformed entries present — keeping last-good"
+            printf '%s\n' "$_bad" | while read -r b; do log "  malformed: $b"; done
+            return 1
+        fi
+        return 0
+    }
+
+    render() {
+        split_families "$1"
+        {
+            echo "table inet $TABLE {"
+            echo "    set ban_v4 {"
+            echo "        type ipv4_addr"
+            echo "        flags interval"
+            if [ -n "$V4" ]; then
+                echo "        elements = { $(printf '%s\n' "$V4" | paste -sd, -) }"
+            fi
+            echo "    }"
+            echo "    set ban_v6 {"
+            echo "        type ipv6_addr"
+            echo "        flags interval"
+            if [ -n "$V6" ]; then
+                echo "        elements = { $(printf '%s\n' "$V6" | paste -sd, -) }"
+            fi
+            echo "    }"
+            echo "    chain input {"
+            echo "        type filter hook input priority -200; policy accept;"
+            echo "        ip saddr @ban_v4 counter drop"
+            echo "        ip6 saddr @ban_v6 counter drop"
+            echo "    }"
+            echo "}"
+        } > "$BODY"
+    }
+
+    apply() {
+        # Transactional swap: delete+define in ONE nft -f run = zero-gap
+        # replace. First run (table absent): the delete line aborts the whole
+        # transaction, so retry with the create-only body. Any parse failure
+        # leaves the previous table untouched (nft -f is all-or-nothing).
+        { echo "delete table inet $TABLE;"; cat "$BODY"; } > "$SWAP"
+        _t0=$(date -u +%s)
+        if nft -f "$SWAP" 2>"$NFT_ERR"; then
+            :
+        elif nft -f "$BODY" 2>>"$NFT_ERR"; then
+            :
+        else
+            log "APPLY_FAIL keeping last-good: $(tr '\n' ' ' < "$NFT_ERR")"
+            return 1
+        fi
+        split_families "$1"
+        log "APPLIED v4=$N4 v6=$N6 entries=$(_n=$(printf '%s\n' "$1" | grep -c . || true); echo $_n) source=$CCG_NAME elapsed=$(( $(date -u +%s) - _t0 ))s"
+        return 0
+    }
+
+    log "START enforcer: ccg=$CCG_NAME poll=${POLL_INTERVAL}s cap=$MAX_ENTRIES table=inet/$TABLE"
+    while :; do
+        if ! _raw=$(fetch_cidrs); then
+            log "FETCH_FAIL against $API_ROOT/$CCG_NAME — keeping last-good ruleset"
+        elif validate "$_raw" && render "$_raw" && apply "$_raw"; then
+            :
+        fi
+        sleep "$POLL_INTERVAL"
+    done

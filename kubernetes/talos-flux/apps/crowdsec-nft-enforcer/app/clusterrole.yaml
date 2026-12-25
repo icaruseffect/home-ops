@@ -1,0 +1,14 @@
+---
+# Read-only access to the single resource the enforcer consumes. It cannot
+# mutate any cluster state.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: crowdsec-nft-enforcer
+  labels:
+    app.kubernetes.io/name: crowdsec-nft-enforcer
+    app.kubernetes.io/part-of: crowdsec-hostfirewall
+rules:
+  - apiGroups: ["cilium.io"]
+    resources: ["ciliumcidrgroups"]
+    verbs: ["get", "list", "watch"]
