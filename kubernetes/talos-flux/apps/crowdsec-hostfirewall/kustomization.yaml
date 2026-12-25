@@ -2,7 +2,9 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: crowdsec
+# Namespaces are declared per-manifest where needed (ServiceAccount, CronJob);
+# no global `namespace:` — it would stamp metadata.namespace onto the
+# cluster-scoped CCNP/CCG/ClusterRole objects, which must not carry one.
 # Not wired into apps/kustomization.yaml (apps-sync aggregator), consistent
 # with the other crowdsec apps on talos-flux which are applied manually with
 # envsubst for ${SECRET_PUBLIC_IP4}/${SECRET_PUBLIC_IP6}.

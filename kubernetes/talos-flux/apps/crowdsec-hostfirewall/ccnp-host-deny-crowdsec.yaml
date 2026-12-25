@@ -1,11 +1,15 @@
 ---
 # Host-firewall deny of CrowdSec ban decisions at L3/L4 on the node — covers
-# the traffic the envoy ext_authz bouncer cannot see: Stalwart SMTP/IMAP/POP3
-# on the externalIPs Service, kube-apiserver :6443, Talos API :50000/:50002,
-# and anything else terminating on the host. HTTP via the gateway is also
-# denied here for banned IPs (defense in depth; ban means ban everywhere),
-# while captcha decisions are NOT in the group (the sync job filters
-# type=ban only), so the captcha flow is unaffected.
+# the traffic the envoy ext_authz bouncer cannot see: kube-apiserver :6443,
+# Talos API :50000/:50002, and anything else terminating on the host.
+# Pod-bound traffic (Stalwart SMTP/IMAP/POP3 via the externalIPs Service) is
+# governed by pod policies, not this policy — Stalwart self-defends with its
+# own internal bouncer/blocklist, and its mirrored detections still enter the
+# ban list (cronjob-banlist-sync.yaml), so mail attackers are denied L4
+# access to every other host service. HTTP via the gateway is also denied
+# here for banned IPs (defense in depth; ban means ban everywhere), while
+# captcha decisions are NOT in the group (the sync job filters type=ban
+# only), so the captcha flow is unaffected.
 #
 # Deny rules take precedence over allow rules, so this overrides
 # allow-world-to-host for listed IPs. The nodeSelector uses the hostname

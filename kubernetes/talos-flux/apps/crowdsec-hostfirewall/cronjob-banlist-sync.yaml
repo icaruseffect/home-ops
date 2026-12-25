@@ -1,24 +1,36 @@
 ---
 # Syncs CrowdSec "ban" decisions into the crowdsec-banlist CiliumCIDRGroup,
 # which ccnp-host-deny-crowdsec.yaml denies at L4 on the node host firewall
-# (non-HTTP traffic: mail externalIPs, apiserver, Talos API, ...).
+# (traffic terminating on the host itself: kube-apiserver :6443, Talos API
+# :50000/:50002, ...). Pod-bound traffic (e.g. Stalwart SMTP/IMAP/POP3 via
+# the externalIPs Service) is governed by pod policies, not this policy —
+# Stalwart self-defends with its own internal bouncer/blocklist. Its
+# detections ARE mirrored into CrowdSec decisions (custom/stalwart-* trigger
+# scenarios in apps/crowdsec/values-crowdsec.yaml) and are intentionally NOT
+# excluded here, so mail attackers are also denied L4 access to every other
+# host service. HTTP via the gateway is additionally denied here for banned
+# IPs (defense in depth; ban means ban everywhere), while captcha decisions
+# are NOT in the group (the sync job filters type=ban only), so the captcha
+# flow is unaffected.
 #
 # MODE=audit (default): fetches decisions, prints a full summary (counts,
 # origin/scenario breakdown, skipped reasons, sample entries, all Range
 # decisions) and validates the rendered CCG with kubectl apply
 # --dry-run=server. NOTHING is persisted — the group keeps its TEST-NET-1
-# placeholder and the deny policy stays inert. Read the job logs to decide
-# blocklist composition (e.g. which origins to exclude) before enforcing.
+# placeholder and the deny policy stays inert. Read the job logs to confirm
+# the blocklist composition before enforcing.
 # MODE=enforce: applies the rendered CCG, activating the host deny.
 #
 # Small-blocklist guardrails (see PR body for rationale):
 # - only type=ban decisions (captcha decisions never reach L4)
 # - private/ULA/loopback/link-local/multicast/unspecified always skipped
 # - EXCLUDE_CIDRS always skipped (own public IPs — never ban infrastructure)
-# - MAX_ENTRIES hard cap (default 5000) with loud truncation warning
-# - optional SCENARIO_FILTER regex and EXCLUDE_ORIGINS comma list to keep
-#   the list to local high-signal bans (e.g. exclude the community blocklist
-#   origin once its exact origin string is known from audit logs)
+# - EXCLUDE_SCENARIOS drops the bulk feed scenarios by default (http:scan =
+#   CrowdSec Cloud/API scan intel, firehol_cybercrime = community blocklist);
+#   local high-signal detections (incl. k8s:bruteforce and the Stalwart
+#   mirrors) stay. EXCLUDE_ORIGINS / SCENARIO_FILTER remain as finer knobs.
+# - MAX_ENTRIES hard cap (default 5000) with loud truncation warning; a
+#   backstop only — with the feed scenarios excluded the list stays small
 # - 10min interval: L7 envoy bouncer already blocks HTTP near-real-time;
 #   L4 is defense-in-depth for non-HTTP, minutes of latency are acceptable
 apiVersion: v1
@@ -92,9 +104,18 @@ spec:
                   # own public IPs — infrastructure must never be denied
                   value: "${SECRET_PUBLIC_IP4}/32,${SECRET_PUBLIC_IP6}/128"
                 - name: SCENARIO_FILTER
-                  value: "" # optional regex, e.g. '(?i)(bf|bruteforce|cve)' to enforce only high-severity first
+                  value: "" # optional allow-list regex: only matching scenarios sync
                 - name: EXCLUDE_ORIGINS
-                  value: "" # optional comma list, e.g. the community blocklist origin once known from audit logs
+                  value: "" # optional comma list of exact origins to drop (feeds handled via EXCLUDE_SCENARIOS)
+                - name: EXCLUDE_SCENARIOS
+                  # Bulk feeds observed in LAPI: http:scan (CrowdSec Cloud/API
+                  # scan intel) and firehol_cybercrime (community blocklist).
+                  # Everything else stays — local detections incl. k8s:bruteforce
+                  # and the Stalwart mirror scenarios (custom/stalwart-*).
+                  # Confirm composition from the audit-log breakdown before enforcing.
+                  value: "http:scan,firehol_cybercrime"
+                - name: HOME
+                  value: /tmp # kubectl discovery-cache dir; readOnlyRootFilesystem
                 - name: CCG_NAME
                   value: crowdsec-banlist
               command:
@@ -111,6 +132,7 @@ spec:
                   ccg = os.environ.get("CCG_NAME", "crowdsec-banlist")
                   exclude = [ipaddress.ip_network(c.strip()) for c in os.environ.get("EXCLUDE_CIDRS", "").split(",") if c.strip()]
                   exclude_origins = {o.strip() for o in os.environ.get("EXCLUDE_ORIGINS", "").split(",") if o.strip()}
+                  exclude_scenarios = {s.strip() for s in os.environ.get("EXCLUDE_SCENARIOS", "").split(",") if s.strip()}
                   scen = re.compile(os.environ["SCENARIO_FILTER"]) if os.environ.get("SCENARIO_FILTER") else None
 
                   req = urllib.request.Request(lapi + "/v1/decisions?type=ban", headers={"X-Api-Key": key})
@@ -121,13 +143,16 @@ spec:
                       ip = net.network_address
                       return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified
 
-                  entries, skipped, origins, ranges = set(), {}, {}, []
+                  entries, skipped, origins, scens, ranges = set(), {}, {}, {}, []
                   for d in decisions:
                       origin = d.get("origin") or "unknown"
+                      scenario = d.get("scenario") or ""
                       origins[origin] = origins.get(origin, 0) + 1
+                      scens[scenario] = scens.get(scenario, 0) + 1
                       if origin in exclude_origins:
                           skipped["origin"] = skipped.get("origin", 0) + 1; continue
-                      scenario = d.get("scenario") or ""
+                      if scenario in exclude_scenarios:
+                          skipped["feed-scenario"] = skipped.get("feed-scenario", 0) + 1; continue
                       if scen and not scen.search(scenario):
                           skipped["scenario"] = skipped.get("scenario", 0) + 1; continue
                       scope, value = d.get("scope"), d.get("value") or ""
@@ -156,12 +181,13 @@ spec:
 
                   print(f"mode={mode} entries={len(ordered)} truncated={truncated}")
                   print(f"origins: {origins}")
+                  print(f"scenarios: {scens}")
                   print(f"skipped: {skipped}")
                   if ranges:
                       print(f"Range decisions included ({len(ranges)}): {ranges[:20]}")
                   print(f"sample entries: {ordered[:20]}")
 
-                  lines = ["apiVersion: cilium.io/v2alpha1", "kind: CiliumCIDRGroup", "metadata:", f"  name: {ccg}", "spec:"]
+                  lines = ["apiVersion: cilium.io/v2", "kind: CiliumCIDRGroup", "metadata:", f"  name: {ccg}", "spec:"]
                   if ordered:
                       lines.append("  externalCIDRs:")
                       lines += [f"    - {e}" for e in ordered]
