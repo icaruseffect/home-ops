@@ -37,6 +37,15 @@ spec:
       namespace: observability
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
+      namespace: open-webui
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: push
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: terminagent
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
       namespace: photos
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
@@ -45,6 +54,11 @@ spec:
     - group: ""
       kind: Service
       name: envoy-crowdsec-bouncer
+    # Enforcement-only twin for non-user routes (Nextcloud DAV/filesync
+    # etc.): bans only, machine clients are never issued a browser challenge.
+    - group: ""
+      kind: Service
+      name: envoy-crowdsec-bouncer-banonly
 ---
 # Home Assistant's route (homeassistant/home-assistant) uses the bouncer too.
 apiVersion: gateway.networking.k8s.io/v1
@@ -61,3 +75,6 @@ spec:
     - group: ""
       kind: Service
       name: envoy-crowdsec-bouncer
+    - group: ""
+      kind: Service
+      name: envoy-crowdsec-bouncer-banonly

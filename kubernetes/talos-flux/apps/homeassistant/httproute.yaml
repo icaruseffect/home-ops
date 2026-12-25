@@ -20,6 +20,37 @@ spec:
   hostnames:
     - ha.${SECRET_DOMAIN}
   rules:
+    # Non-interactive clients: companion app + automations use /api/webhook/*,
+    # /api/websocket and the REST API, and /auth/token is the OAuth code
+    # exchange. Ban-only instance so these are never issued a browser challenge
+    # (bans still enforced). The browser frontend on / keeps the main
+    # instance; its /api/websocket calls bypass the challenge layer but the page load
+    # itself stays gated. URLRewrite is required on every rule (HA vets the
+    # Host header).
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api/
+        - path:
+            type: Exact
+            value: /auth/token
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+        - type: URLRewrite
+          urlRewrite:
+            hostname: hass.lab.lan
+      backendRefs:
+        - name: home-assistant
+          port: 80
     - matches:
         - path:
             type: PathPrefix

@@ -2,8 +2,15 @@
 # Raw HTTPRoute for open-webui: the chart supports `route` but the release is
 # stuck in UpgradeFailed (pre-existing pipelines/StatefulSet immutable-field
 # errors), so the rendered route never materializes. This hand-applied route
-# owns chat.${SECRET_DOMAIN} behind cilium-gateway instead; delete it if the HR
-# ever reconciles cleanly with `route.enabled: true` in its values.
+# owns chat.${SECRET_DOMAIN} behind cilium-gateway instead; delete it once the
+# HR reconciles cleanly — values-open-webui.yaml now mirrors this exact config
+# (route.filters + route.additionalRules, ingress disabled).
+#
+# CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec; requires
+# ReferenceGrant crowdsec/bouncer-grpc-from-cloud with from namespace
+# open-webui): browser UI on / uses the main instance, the
+# OpenAI-compatible /api/ uses the ban-only instance so tools/pipelines are
+# never issued a browser challenge (bans still enforced there).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -23,7 +30,36 @@ spec:
     - matches:
         - path:
             type: PathPrefix
+            value: /api/
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+      backendRefs:
+        - name: open-webui
+          port: 80
+    - matches:
+        - path:
+            type: PathPrefix
             value: /
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer
+              namespace: crowdsec
+              port: 8080
       backendRefs:
         - name: open-webui
           port: 80

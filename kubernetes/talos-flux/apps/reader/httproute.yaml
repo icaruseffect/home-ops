@@ -15,6 +15,30 @@ spec:
   hostnames:
     - reader.${SECRET_DOMAIN}
   rules:
+    # Miniflux machine APIs used by RSS client apps (token auth, non-interactive):
+    # /v1/ REST API and /fever/ (Fever compatibility endpoint). Ban-only
+    # instance; the server-rendered web UI on / keeps the main instance.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1/
+        - path:
+            type: PathPrefix
+            value: /fever/
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
+      backendRefs:
+        - name: miniflux
+          port: 8080
     - matches:
         - path:
             type: PathPrefix

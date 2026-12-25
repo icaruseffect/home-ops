@@ -19,6 +19,21 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      # MollySocket is machine-to-machine (Android app websocket relay):
+      # ban-only bouncer instance so the app is never issued a browser challenge;
+      # bans still enforced. Requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud
+      # with from namespace push.
+      filters:
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
       backendRefs:
         - name: mollysocket
           port: 80

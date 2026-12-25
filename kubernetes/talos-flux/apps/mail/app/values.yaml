@@ -122,8 +122,13 @@ service:
     http: 80
     https: 443
 
+# Ingress migrated to the hand-written HTTPRoute in httproute.yaml (same
+# directory), which carries the CrowdSec ExternalAuth filters (main instance
+# on /, ban-only instance on the JMAP/CalDAV/admin paths). The wrenix
+# stalwart-mail chart has no HTTPRoute support, so the route stays a raw
+# manifest; disabling the chart ingress removes the duplicate filter-less path.
 ingress:
-  enabled: true
+  enabled: false
   className: "cilium"
   annotations:
     kubernetes.io/ingress.class: cilium
@@ -149,13 +154,13 @@ certificate:
   # (terminated separately by the Ingress straight from this same Secret).
   secretName: stalwart-mail-cert
   certmanager:
-    # Disabled: the Ingress's own tls[].secretName (stalwart-mail-cert, above)
-    # is already managed by cert-manager's ingress-shim and has been issuing/
-    # renewing successfully for a long time (Certificate/stalwart-mail-cert,
-    # owned by the Ingress). Enabling this makes the chart render its own
-    # second Certificate object (named after the release fullname) targeting
-    # the SAME secretName, which fights the ingress-shim one over ownership of
-    # the Secret ("IncorrectCertificate" / "two conflicting Certificates").
+    # Disabled: Secret stalwart-mail-cert is issued by the standalone
+    # Certificate manifest tls-certificate.yaml (stalwart-mail-tls,
+    # ClusterIssuer inwx / DNS-01) targeting this same secretName. Enabling
+    # this makes the chart render its own second Certificate object (named
+    # after the release fullname) targeting the SAME secretName, which
+    # fights the standalone one over ownership of the Secret
+    # ("IncorrectCertificate" / "two conflicting Certificates").
     # Confirmed live 2026-08-19.
     enabled: false
     issuerRef:

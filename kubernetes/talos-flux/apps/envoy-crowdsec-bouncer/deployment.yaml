@@ -24,7 +24,11 @@ spec:
       serviceAccountName: envoy-crowdsec-bouncer
       containers:
         - name: bouncer
-          image: ghcr.io/kdwils/envoy-proxy-bouncer:v0.8.3
+          # v0.8.5: keeps the v0.8.4 bugfixes (cache cleanup lock contention,
+          # per-IP rate-limiter memory growth, HTTP server timeouts) relevant
+          # on this single node. Renovate watches this image via the
+          # customManager in .github/renovate.json5.
+          image: ghcr.io/kdwils/envoy-proxy-bouncer:v0.8.5
           env:
             # viper: prefix ENVOY_BOUNCER, key path bouncer.lapiUrl →
             # ENVOY_BOUNCER_BOUNCER_LAPIURL (chart uses the same mapping for

@@ -25,6 +25,20 @@ spec:
             set:
               - name: X-Forwarded-Host
                 value: cloud.${SECRET_DOMAIN}
+        # This route is a MORE SPECIFIC path match than the nextcloud "/"
+        # rule, so without a filter here /exapps/ would bypass the bouncer
+        # entirely. AppAPI/ExApps are called server-to-server by nextcloud ->
+        # ban-only instance (bans enforced; other decision types pass through).
+        - type: ExternalAuth
+          externalAuth:
+            protocol: GRPC
+            grpc: {}
+            backendRef:
+              group: ""
+              kind: Service
+              name: envoy-crowdsec-bouncer-banonly
+              namespace: crowdsec
+              port: 8080
       backendRefs:
         - name: appapi-harp
           namespace: cloud
