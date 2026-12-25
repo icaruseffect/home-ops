@@ -1,0 +1,36 @@
+---
+# Host-firewall deny of CrowdSec ban decisions at L3/L4 on the node — covers
+# the traffic the envoy ext_authz bouncer cannot see: kube-apiserver :6443,
+# Talos API :50000/:50002, and anything else terminating on the host.
+# Pod-bound traffic (Stalwart SMTP/IMAP/POP3 via the externalIPs Service) is
+# governed by pod policies, not this policy — Stalwart self-defends with its
+# own internal bouncer/blocklist, and its mirrored detections still enter the
+# ban list (cronjob-banlist-sync.yaml), so mail attackers are denied L4
+# access to every other host service. HTTP via the gateway is also denied
+# here for banned IPs (defense in depth; ban means ban everywhere), while
+# captcha decisions are NOT in the group (the sync job filters type=ban
+# only), so the captcha flow is unaffected.
+#
+# Deny rules take precedence over allow rules, so this overrides
+# allow-world-to-host for listed IPs. The nodeSelector uses the hostname
+# label (cf. cilium values gatewayAPI.hostNetwork.nodes) rather than
+# topology.kubernetes.io/zone=public used by the older host policies —
+# verify with: kubectl get nodes -L kubernetes.io/hostname
+#
+# AUDIT PHASE: inert while ccg-crowdsec-banlist.yaml only contains the
+# TEST-NET-1 placeholder. Cilium's global --policy-audit-mode flag was
+# deliberately NOT used: it would put ALL policies (including the existing
+# host lockdown and per-app CNPs) into audit-only mode. Audit here means:
+# policy deployed but matching nothing, sync job logging what it would deny.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: crowdsec-host-deny
+spec:
+  description: L4 deny of CrowdSec ban decisions on the contabo-de-1 host firewall (non-HTTP traffic gap)
+  nodeSelector:
+    matchLabels:
+      kubernetes.io/hostname: contabo-de-1
+  ingressDeny:
+    - fromCIDRSet:
+        - cidrGroupRef: crowdsec-banlist

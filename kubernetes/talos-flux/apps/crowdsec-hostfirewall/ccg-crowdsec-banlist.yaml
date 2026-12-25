@@ -1,0 +1,23 @@
+---
+# CiliumCIDRGroup holding the CrowdSec ban list for host-firewall enforcement.
+# Referenced by ccnp-host-deny-crowdsec.yaml via fromCIDRSet.cidrGroupRef.
+#
+# Why a CIDR group instead of inline CIDRs in the policy: a CCG collapses to
+# ~ONE security identity regardless of list size (Cilium docs: "Use
+# CiliumCIDRGroup when large numbers of CIDRs must be selected"), so syncing
+# even thousands of bans does not reproduce the 23k-CIDR statedb wedge that
+# disabled crowdsec-cilium-bouncer. The policy object itself stays tiny and
+# static; only this group object changes on each sync.
+#
+# AUDIT PHASE: seeded with TEST-NET-1 (192.0.2.0/24, documentation range that
+# never carries real traffic) so the deny policy is deployed but inert. The
+# sync CronJob (cronjob-banlist-sync.yaml) runs in MODE=audit and does not
+# touch this object; switching it to MODE=enforce replaces this list with the
+# actual ban decisions.
+apiVersion: cilium.io/v2
+kind: CiliumCIDRGroup
+metadata:
+  name: crowdsec-banlist
+spec:
+  externalCIDRs:
+    - 192.0.2.0/24 # TEST-NET-1 placeholder — audit phase, no real traffic

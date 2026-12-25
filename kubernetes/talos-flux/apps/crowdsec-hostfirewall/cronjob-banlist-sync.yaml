@@ -1,0 +1,223 @@
+---
+# Syncs CrowdSec "ban" decisions into the crowdsec-banlist CiliumCIDRGroup,
+# which ccnp-host-deny-crowdsec.yaml denies at L4 on the node host firewall
+# (traffic terminating on the host itself: kube-apiserver :6443, Talos API
+# :50000, gateway :80/:443, ...). Pod-bound traffic (e.g. Stalwart via
+# the externalIPs Service) is governed by pod policies, not this policy —
+# Stalwart self-defends with its own internal bouncer/blocklist. Its
+# detections ARE mirrored into CrowdSec decisions (custom/stalwart-* trigger
+# scenarios in apps/crowdsec/values-crowdsec.yaml) and are intentionally NOT
+# excluded here, so mail attackers are also denied L4 access to every other
+# host service. HTTP via the gateway is additionally denied here for banned
+# IPs (defense in depth; ban means ban everywhere), while captcha decisions
+# are NOT in the group (the sync job filters type=ban only), so the captcha
+# flow is unaffected.
+#
+# MODE=enforce (since 2026-12-25): applies the rendered CCG, activating
+# the host deny. Audit period complete: composition stable across runs
+# (~60-63 local k8s:bruteforce entries; bulk feeds consistently excluded
+# ~15.6k), Cilium host firewall enabled and verified live before flipping.
+# Set MODE=audit to go back to dry-run-only behaviour (persisted group
+# contents then stay as-is until the next enforce run).
+#
+# Small-blocklist guardrails (see PR body for rationale):
+# - only type=ban decisions (captcha decisions never reach L4)
+# - private/ULA/loopback/link-local/multicast/unspecified always skipped
+# - EXCLUDE_CIDRS always skipped (own public IPs + NetBird peer pools — never
+#   ban infrastructure or mesh peers)
+# - EXCLUDE_SCENARIOS drops the bulk feed scenarios by default (http:scan =
+#   CrowdSec Cloud/API scan intel, firehol_cybercrime = community blocklist);
+#   local high-signal detections (incl. k8s:bruteforce and the Stalwart
+#   mirrors) stay. EXCLUDE_ORIGINS / SCENARIO_FILTER remain as finer knobs.
+# - MAX_ENTRIES hard cap (default 5000) with loud truncation warning; a
+#   backstop only — with the feed scenarios excluded the list stays small
+# - 10min interval: L7 envoy bouncer already blocks HTTP near-real-time;
+#   L4 is defense-in-depth for non-HTTP, minutes of latency are acceptable
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: crowdsec-banlist-sync
+  namespace: crowdsec
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: crowdsec-banlist-sync
+rules:
+  - apiGroups: ["cilium.io"]
+    resources: ["ciliumcidrgroups"]
+    verbs: ["get", "list", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: crowdsec-banlist-sync
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: crowdsec-banlist-sync
+subjects:
+  - kind: ServiceAccount
+    name: crowdsec-banlist-sync
+    namespace: crowdsec
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: crowdsec-banlist-sync
+  namespace: crowdsec
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          serviceAccountName: crowdsec-banlist-sync
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: docker.io/alpine/k8s:1.37.0
+              env:
+                - name: LAPI_URL
+                  value: http://crowdsec-service.crowdsec.svc.cluster.local:8080
+                - name: BOUNCER_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: crowdsec-bouncer-api
+                      key: api-key
+                - name: MODE
+                  value: "enforce" # flipped 2026-12-25 after a stable audit period; set back to "audit" to stop persisting
+                - name: MAX_ENTRIES
+                  value: "5000"
+                - name: EXCLUDE_CIDRS
+                  # own public IPs — infrastructure must never be denied;
+                  # NetBird peer pools (account network_range/_v6) — mesh peers must never be banned
+                  value: "${SECRET_PUBLIC_IP4}/32,${SECRET_PUBLIC_IP6}/128,100.66.0.0/16,fdde:e72c:bce5:c49a::/64"
+                - name: SCENARIO_FILTER
+                  value: "" # optional allow-list regex: only matching scenarios sync
+                - name: EXCLUDE_ORIGINS
+                  value: "" # optional comma list of exact origins to drop (feeds handled via EXCLUDE_SCENARIOS)
+                - name: EXCLUDE_SCENARIOS
+                  # Bulk feeds observed in LAPI: http:scan (CrowdSec Cloud/API
+                  # scan intel) and firehol_cybercrime (community blocklist).
+                  # Everything else stays — local detections incl. k8s:bruteforce
+                  # and the Stalwart mirror scenarios (custom/stalwart-*).
+                  # Composition confirmed from the audit-log breakdown before enforcing (2026-12-25).
+                  value: "http:scan,firehol_cybercrime"
+                - name: HOME
+                  value: /tmp # kubectl discovery-cache dir; readOnlyRootFilesystem
+                - name: CCG_NAME
+                  value: crowdsec-banlist
+              command:
+                - sh
+                - -ec
+                - |
+                  python3 - <<'PYEOF'
+                  import ipaddress, json, os, re, urllib.request
+
+                  lapi = os.environ["LAPI_URL"].rstrip("/")
+                  key = os.environ["BOUNCER_API_KEY"]
+                  mode = os.environ.get("MODE", "audit")
+                  max_entries = int(os.environ.get("MAX_ENTRIES", "5000"))
+                  ccg = os.environ.get("CCG_NAME", "crowdsec-banlist")
+                  exclude = [ipaddress.ip_network(c.strip()) for c in os.environ.get("EXCLUDE_CIDRS", "").split(",") if c.strip()]
+                  exclude_origins = {o.strip() for o in os.environ.get("EXCLUDE_ORIGINS", "").split(",") if o.strip()}
+                  exclude_scenarios = {s.strip() for s in os.environ.get("EXCLUDE_SCENARIOS", "").split(",") if s.strip()}
+                  scen = re.compile(os.environ["SCENARIO_FILTER"]) if os.environ.get("SCENARIO_FILTER") else None
+
+                  req = urllib.request.Request(lapi + "/v1/decisions?type=ban", headers={"X-Api-Key": key})
+                  decisions = json.load(urllib.request.urlopen(req, timeout=30))
+                  print(f"fetched {len(decisions)} ban decisions from LAPI")
+
+                  def is_local(net):
+                      ip = net.network_address
+                      return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified
+
+                  entries, skipped, origins, scens, ranges = set(), {}, {}, {}, []
+                  for d in decisions:
+                      origin = d.get("origin") or "unknown"
+                      scenario = d.get("scenario") or ""
+                      origins[origin] = origins.get(origin, 0) + 1
+                      scens[scenario] = scens.get(scenario, 0) + 1
+                      if origin in exclude_origins:
+                          skipped["origin"] = skipped.get("origin", 0) + 1; continue
+                      if scenario in exclude_scenarios:
+                          skipped["feed-scenario"] = skipped.get("feed-scenario", 0) + 1; continue
+                      if scen and not scen.search(scenario):
+                          skipped["scenario"] = skipped.get("scenario", 0) + 1; continue
+                      scope, value = d.get("scope"), d.get("value") or ""
+                      try:
+                          if scope == "Ip":
+                              ip = ipaddress.ip_address(value)
+                              net = ipaddress.ip_network(f"{ip}/{32 if ip.version == 4 else 128}")
+                          elif scope == "Range":
+                              net = ipaddress.ip_network(value, strict=False)
+                              ranges.append(str(net))
+                          else:
+                              skipped["scope"] = skipped.get("scope", 0) + 1; continue
+                      except ValueError:
+                          skipped["invalid"] = skipped.get("invalid", 0) + 1; continue
+                      if is_local(net):
+                          skipped["local"] = skipped.get("local", 0) + 1; continue
+                      if any(net.overlaps(ex) for ex in exclude):
+                          skipped["excluded"] = skipped.get("excluded", 0) + 1; continue
+                      entries.add(str(net))
+
+                  ordered = sorted(entries, key=lambda c: (ipaddress.ip_network(c).version, ipaddress.ip_network(c)))
+                  truncated = len(ordered) > max_entries
+                  if truncated:
+                      print(f"WARNING: {len(ordered)} entries exceeds MAX_ENTRIES={max_entries}, truncating (raise the cap or narrow filters)")
+                      ordered = ordered[:max_entries]
+
+                  print(f"mode={mode} entries={len(ordered)} truncated={truncated}")
+                  print(f"origins: {origins}")
+                  print(f"scenarios: {scens}")
+                  print(f"skipped: {skipped}")
+                  if ranges:
+                      print(f"Range decisions included ({len(ranges)}): {ranges[:20]}")
+                  print(f"sample entries: {ordered[:20]}")
+
+                  lines = ["apiVersion: cilium.io/v2", "kind: CiliumCIDRGroup", "metadata:", f"  name: {ccg}", "spec:"]
+                  if ordered:
+                      lines.append("  externalCIDRs:")
+                      lines += [f"    - {e}" for e in ordered]
+                  else:
+                      lines.append("  externalCIDRs: []")
+                  open("/tmp/ccg.yaml", "w").write("\n".join(lines) + "\n")
+                  print("rendered CCG written to /tmp/ccg.yaml")
+                  PYEOF
+                  if [ "$MODE" = "enforce" ]; then
+                    echo "MODE=enforce: applying CCG $CCG_NAME"
+                    kubectl apply -f /tmp/ccg.yaml
+                  else
+                    echo "MODE=audit: dry-run only, nothing persisted (deny policy stays inert)"
+                    kubectl apply --dry-run=server -f /tmp/ccg.yaml
+                  fi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
