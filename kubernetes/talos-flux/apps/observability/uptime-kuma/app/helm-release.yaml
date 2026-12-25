@@ -92,8 +92,8 @@ spec:
         # CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec;
         # observability namespace is already in the ReferenceGrant from-list).
         # Push monitors (/api/push/<token>) are machine-to-machine -> ban-only
-        # instance; the status UI on / uses the main instance. app-template
-        # autoDetectService fills backendRefs; verify the rendered route.
+        # instance; the status UI on / uses the main instance. backendRefs are
+        # explicit: a chart render with them omitted came out backendRefs: [].
         rules:
           - matches:
               - path:
@@ -110,6 +110,9 @@ spec:
                     name: envoy-crowdsec-bouncer-banonly
                     namespace: crowdsec
                     port: 8080
+            backendRefs:
+              - name: uptime-kuma
+                port: 3001
           - matches:
               - path:
                   type: PathPrefix
@@ -125,6 +128,9 @@ spec:
                     name: envoy-crowdsec-bouncer
                     namespace: crowdsec
                     port: 8080
+            backendRefs:
+              - name: uptime-kuma
+                port: 3001
 
     persistence:
       config:

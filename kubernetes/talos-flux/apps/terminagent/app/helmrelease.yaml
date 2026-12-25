@@ -132,8 +132,8 @@ spec:
         # CrowdSec enforcement via envoy ext_authz (bouncer in ns crowdsec;
         # requires ReferenceGrant crowdsec/bouncer-grpc-from-cloud with from
         # namespace terminagent). Interactive booking UI -> main instance.
-        # app-template autoDetectService fills the backendRefs with the
-        # primary service; verify the rendered route after apply.
+        # backendRefs are explicit (a render with them omitted came out
+        # backendRefs: []); verify the rendered route after apply.
         rules:
           - matches:
               - path:
@@ -150,6 +150,9 @@ spec:
                     name: envoy-crowdsec-bouncer
                     namespace: crowdsec
                     port: 8080
+            backendRefs:
+              - name: terminagent
+                port: 8000
     persistence:
       data:
         accessMode: ReadWriteOnce
