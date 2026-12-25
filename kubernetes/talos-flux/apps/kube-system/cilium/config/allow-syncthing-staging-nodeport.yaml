@@ -1,0 +1,21 @@
+---
+# Codified 2026-12-25 from the live cluster object (was applied manually and
+# absent from git). Allows world -> host TCP 31552: the volsync
+# book-ingest staging NodePort (books/volsync-book-ingest-staging-data).
+# If the Service is recreated and gets a different nodePort, update here too.
+apiVersion: "cilium.io/v2"
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: "allow-syncthing-staging-nodeport"
+spec:
+  description: "Allow external TCP to NodePort 31552 (volsync syncthing staging) on public node"
+  nodeSelector:
+    matchLabels:
+      topology.kubernetes.io/zone: public
+  ingress:
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "31552"
+              protocol: TCP
