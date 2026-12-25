@@ -2,7 +2,7 @@
 # Syncs CrowdSec "ban" decisions into the crowdsec-banlist CiliumCIDRGroup,
 # which ccnp-host-deny-crowdsec.yaml denies at L4 on the node host firewall
 # (traffic terminating on the host itself: kube-apiserver :6443, Talos API
-# :50000/:50002, ...). Pod-bound traffic (e.g. Stalwart SMTP/IMAP/POP3 via
+# :50000, gateway :80/:443, ...). Pod-bound traffic (e.g. Stalwart via
 # the externalIPs Service) is governed by pod policies, not this policy —
 # Stalwart self-defends with its own internal bouncer/blocklist. Its
 # detections ARE mirrored into CrowdSec decisions (custom/stalwart-* trigger
@@ -13,13 +13,12 @@
 # are NOT in the group (the sync job filters type=ban only), so the captcha
 # flow is unaffected.
 #
-# MODE=audit (default): fetches decisions, prints a full summary (counts,
-# origin/scenario breakdown, skipped reasons, sample entries, all Range
-# decisions) and validates the rendered CCG with kubectl apply
-# --dry-run=server. NOTHING is persisted — the group keeps its TEST-NET-1
-# placeholder and the deny policy stays inert. Read the job logs to confirm
-# the blocklist composition before enforcing.
-# MODE=enforce: applies the rendered CCG, activating the host deny.
+# MODE=enforce (since 2026-12-25): applies the rendered CCG, activating
+# the host deny. Audit period complete: composition stable across runs
+# (~60-63 local k8s:bruteforce entries; bulk feeds consistently excluded
+# ~15.6k), Cilium host firewall enabled and verified live before flipping.
+# Set MODE=audit to go back to dry-run-only behaviour (persisted group
+# contents then stay as-is until the next enforce run).
 #
 # Small-blocklist guardrails (see PR body for rationale):
 # - only type=ban decisions (captcha decisions never reach L4)
@@ -98,7 +97,7 @@ spec:
                       name: crowdsec-bouncer-api
                       key: api-key
                 - name: MODE
-                  value: "audit" # flip to "enforce" to activate the host deny
+                  value: "enforce" # flipped 2026-12-25 after a stable audit period; set back to "audit" to stop persisting
                 - name: MAX_ENTRIES
                   value: "5000"
                 - name: EXCLUDE_CIDRS
@@ -114,7 +113,7 @@ spec:
                   # scan intel) and firehol_cybercrime (community blocklist).
                   # Everything else stays — local detections incl. k8s:bruteforce
                   # and the Stalwart mirror scenarios (custom/stalwart-*).
-                  # Confirm composition from the audit-log breakdown before enforcing.
+                  # Composition confirmed from the audit-log breakdown before enforcing (2026-12-25).
                   value: "http:scan,firehol_cybercrime"
                 - name: HOME
                   value: /tmp # kubectl discovery-cache dir; readOnlyRootFilesystem
