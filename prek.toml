@@ -56,10 +56,12 @@ hooks = [
 repo = "local"
 
 [[repos.hooks]]
-id = "gitleaks"
+id = "betterleaks"
 name = "Detect hardcoded secrets"
 language = "system"
-entry = '''gitleaks git --pre-commit --redact --staged --verbose --config "${XDG_CONFIG_HOME:-$HOME/.config}/gitleaks/gitleaks.toml"'''
+# betterleaks v2 dropped --staged/--pre-commit: feed it the staged patch itself.
+# No -v/--verbose: in v2 that enables live credential validation against provider APIs.
+entry = '''set -o pipefail; git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | betterleaks stdin --git-diff --redact --config "${XDG_CONFIG_HOME:-$HOME/.config}/betterleaks/betterleaks.toml"'''
 shell = "bash"
 pass_filenames = false
 priority = 1
