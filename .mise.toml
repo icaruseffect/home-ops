@@ -6,7 +6,7 @@ betterleaks = "2.0.3"
 # https://direnv.net/
 direnv = "2.38.2"
 # https://fluxcd.io/
-flux2 = "2.9.6"
+flux2 = "2.10.2"
 # https://helm.sh/
 helm = "4.3.3"
 # https://k9scli.io/
