@@ -1,6 +1,6 @@
 [tools]
 # https://age-encryption.org/
-age = "1.3.2"
+age = "1.4.0"
 # https://betterleaks.com/
 betterleaks = "2.0.3"
 # https://direnv.net/
